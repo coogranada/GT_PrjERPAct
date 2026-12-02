@@ -37,7 +37,7 @@ export class AppComponent implements OnInit {
     private environmentService: EnvironmentService
   ) {
     this.loadUserFromStorage();
-    StorageSecurity.setSecret(this.environmentService.storageSecurity);
+    // StorageSecurity.setSecret(this.environmentService.storageSecurity);
   }
 
 ngOnInit(): void {
