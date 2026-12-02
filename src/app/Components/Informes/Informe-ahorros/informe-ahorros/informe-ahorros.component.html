@@ -22,6 +22,22 @@
                 <div class="row">
                     <div class="col-xs-12 col-md-3 col-lg-3">
                         <div class="form-group">
+                            <label class="textNegrilla">Tipo informe:</label>
+                            <span class="grande"> *</span>
+                        <select class="form-control"(change)="seleccionarModulo($event)">
+                            <option value="0">--Seleccione--</option>
+                        
+                            <option *ngFor="let item of Modulo" [value]="item.IdModulo">
+                                {{ item.Descripcion }}
+                            </option>
+                        </select>
+                            <span class="help-block validationSpan" *ngIf="!validaOperacion ">
+                                La operación es obligatoria.
+                            </span>
+                        </div>
+                    </div>
+                    <div class="col-xs-12 col-md-3 col-lg-3">
+                        <div class="form-group">
                             <label class="textNegrilla">Operación:</label>
                             <span class="grande"> *</span>
                             <select class="form-control" (change)="opcionSelected($event)">

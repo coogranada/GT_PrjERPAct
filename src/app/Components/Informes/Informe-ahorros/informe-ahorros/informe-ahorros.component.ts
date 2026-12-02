@@ -29,7 +29,7 @@ import { StorageSecurity } from '../../../../utils/storage-security.util';
   standalone: false
 })
 
-export class InformeAhorrosComponent implements OnInit {
+export class InformeGeneralComponent implements OnInit {
   @ViewChild('ShowModalList', { static: true }) private ShowModalList!: ElementRef;
   @ViewChild('ModalProgressBar', { static: true }) private ModalProgressBar!: ElementRef;
   @ViewChild(TablaVirtualComponent) tablaVirtual!: TablaVirtualComponent;
@@ -73,6 +73,7 @@ export class InformeAhorrosComponent implements OnInit {
   public perfilesUsuario: any[] = [];
   public encabezados: any[] = [];
   public Operaciones: any[] = [];
+  public Modulo: any[] = [];
   public Filtros: Filtro[] = [];
   public ListGenerico: any[] = [];
   public ListGenericoFiltro: any[] = [];
@@ -82,7 +83,8 @@ export class InformeAhorrosComponent implements OnInit {
   public formulario: FormGroup;
   public formularioD: FormGroup;
 
-  CodModulo: number = 82
+  CodModulo: number = 93
+  IdModuloSeleccionado: number = 0;
 
   constructor(private excelReportService: ExceljsService, private fb: FormBuilder, private configuracionInformesS: ConfiguracionInformesService, private informeAhorrosService: InformeAhorrosService, private operacionesService: OperacionesService,
     private el: ElementRef, private moduleValidationService: ModuleValidationService,
@@ -102,7 +104,7 @@ export class InformeAhorrosComponent implements OnInit {
 
   ngOnInit() {
     this.IrArriba();
-    this.getOperaciones();
+    // this.getOperaciones();
     $('#select').focus().select();
     this.getOficina();
     this.obtenerInformesPermitidos();
@@ -110,6 +112,7 @@ export class InformeAhorrosComponent implements OnInit {
     this.InitVariables()
     this.InitFiltros(this.idOficina);
     this.getListas();
+    this.getModulos();
   }
 
   obtenerInformesPermitidos() {
@@ -139,7 +142,7 @@ export class InformeAhorrosComponent implements OnInit {
       return;
     }
     const arrayExample = [{
-      IdModulo: this.CodModulo,
+      IdModulo: this.IdModuloSeleccionado,
       IdUsuario: resultDataStore.IdUsuario,
       IdPerfil: resultDataStore.UsuarioPerfil
     }];
@@ -163,6 +166,57 @@ export class InformeAhorrosComponent implements OnInit {
       );
 
   }
+  private limpiarFormulario(): void {
+    this.Operaciones = [];
+    this.selectedId = 0;
+    this.configuracionInformesFiltro = [];
+    this.configuracionInformesFiltroDina = [];
+    this.parametrosConfiguracionInf = [];
+    this.filtrosAgregado = [];
+    this.resultadoInforme = [];
+    this.encabezados = [];
+    this.nombreInforme = '';
+    this.nombreInformeSelect = '';
+    this.selectedTab = '';
+    this.OpcionSelected = false;
+    this.formulario?.reset();
+    this.formularioD?.reset();
+  }
+
+  seleccionarModulo(event: any) {
+    this.limpiarFormulario();
+    this.IdModuloSeleccionado = Number(event.target.value);
+    if (this.IdModuloSeleccionado > 0) {
+      this.getOperaciones();
+    }
+  }
+  
+  getModulos() {
+    const resultDataStore = StorageSecurity.getData();
+    if (!resultDataStore) {
+      return;
+    }
+
+    this.operacionesService
+      .ModulosPermitidos(resultDataStore.UsuarioPerfil)
+      .subscribe(
+        (result: any[]) => {
+          this.Modulo = result.filter(
+            x => x.IdModulo === 82 || x.IdModulo === 94
+          );
+          this.OpcionSelected = true;
+        },
+        (error) => {
+          this.notif.error(
+            'Error',
+            error,
+            ConfiguracionNotificacion.configRightTopNoClose
+          );
+        }
+      );
+  }
+
+ 
 
   obtenerConfiguracionInformes() {
     this.configuracionInformesS.ObtenerConfiguracionInformes().subscribe({

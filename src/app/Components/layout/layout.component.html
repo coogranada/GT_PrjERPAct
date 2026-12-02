@@ -642,10 +642,10 @@
                                                 (click)="setModuloLocalStorage(GestionOperacionesModel.IdModuloPermiso)">Informe
                                                 clientes</a>
                                         </li>
-                                        <li id="informeahorros" *ngIf="InformeAhorros">
-                                            <a [routerLink]="['/Informes/InformeAhorros']"
-                                                (click)="setModuloLocalStorage(GestionOperacionesModel.IdModuloPermiso)">Informe
-                                                ahorros</a>
+                                        <li id="informegeneral" *ngIf="InformeGeneral">
+                                            <a [routerLink]="['/Informes/InformeGeneral']"
+                                                (click)="setModuloLocalStorage(GestionOperacionesModel.IdModuloPermiso)">Informes
+                                                generales</a>
                                         </li>
                                         <li id="logauditoria" *ngIf="LogAuditoria">
                                             <a [routerLink]="['/Informes/LogAuditoria']"
