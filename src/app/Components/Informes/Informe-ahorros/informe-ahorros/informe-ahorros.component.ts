@@ -202,7 +202,7 @@ export class InformeGeneralComponent implements OnInit {
       .subscribe(
         (result: any[]) => {
           this.Modulo = result.filter(
-            x => x.IdModulo === 82 || x.IdModulo === 94
+            x => x.IdModulo === 82 || x.IdModulo === 94 || x.IdModulo === 96
           );
           this.OpcionSelected = true;
         },
