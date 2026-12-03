@@ -198,7 +198,7 @@ export class InformeGeneralComponent implements OnInit {
     }
 
     this.operacionesService
-      .ModulosPermitidos(resultDataStore.UsuarioPerfil)
+      .ModulosPermitidos(resultDataStore.IdUsuario)
       .subscribe(
         (result: any[]) => {
           this.Modulo = result.filter(
