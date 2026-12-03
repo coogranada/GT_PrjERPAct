@@ -3,7 +3,7 @@ import { Observable, shareReplay } from "rxjs";
 import { EnvironmentService } from "../Enviroment/enviroment.service";
 import { FormaPago } from "../../Models/Productos/cartera/gestion-credito.model";
 import { HttpClient, HttpParams } from "@angular/common/http";
-import { BuscarAsesoriasResponse, CalcularCreditoRequest, CalcularCreditoResponse, CombinacionResponse, ConsultarAsesoriaResponse, ConsultarNegociacionAsesoriaCreditoResponse, DeduciblesResponse, LineaResponse, ProductoCredito, SaldosVigentesResponse, TiposGarantiasResponse } from "../../Models/Creditos/GestionCredito/gestion-credito.model";
+import { ActualizarAsesoriaCreditoReq, BuscarAsesoriasResponse, CalcularCreditoRequest, CalcularCreditoResponse, CanalesContacto, CombinacionResponse, ConsultarAsesoriaResponse, ConsultarNegociacionAsesoriaCreditoResponse, DeduciblesResponse, GuardarAsesoriaCreditoReq, LineaResponse, LogGestionCreditoResponseDto, ProductoCredito, SaldosVigentesResponse, TiposGarantiasResponse } from "../../Models/Creditos/GestionCredito/gestion-credito.model";
 import { CriterioBusquedaAsesoria } from "../../Models/Creditos/GestionCredito/gestion-credito-enum";
 import { CRITERIOS_BUSQUEDA_ASESORIA } from "../../Models/Creditos/GestionCredito/gestion-credito-constants";
 
@@ -50,9 +50,12 @@ export class GestionCreditoService {
         return this.http.get<DeduciblesResponse[]>(this.url);
     }
 
-    obtenerSaldosVigentes(idAsesoria: number) {
-        this.url = `${this.environment.UrlCore}/api/GestionCredito/obtenerSaldosVigentes?idAsesoria=${idAsesoria}`;
-        return this.http.get<SaldosVigentesResponse[]>(this.url);
+    obtenerSaldosVigentes(idAsesoria: number | null, idTercero: number | null) {
+        this.url = `${this.environment.UrlCore}/api/GestionCredito/obtenerSaldosVigentes`;
+        let params = new HttpParams();
+        if(idAsesoria) params = params.set('idAsesoria', idAsesoria);
+        if(idTercero) params = params.set('idTercero', idTercero);
+        return this.http.get<SaldosVigentesResponse[]>(this.url, { params });
     }
 
     buscarProductosCredito(idProducto: number | null, descripcionProducto: string | null = null) {
@@ -86,8 +89,32 @@ export class GestionCreditoService {
     }
 
     calcularCredito(request: CalcularCreditoRequest) {
-        this.url = `${this.environment.UrlCore}/api/GestionCredito/calcularCredito`;
+        this.url = `${this.environment.UrlCore}/api/GestionCredito/calcularCredito?rawError=true`;
         const params = new HttpParams({ fromObject: request as any });
         return this.http.get<CalcularCreditoResponse>(this.url, { params });
+    }
+
+    guardarAsesoriaCredito(request: GuardarAsesoriaCreditoReq) {
+        this.url = `${this.environment.UrlCore}/api/GestionCredito/guardarAsesoriaCredito`;
+        return this.http.post<number>(this.url, request);
+    }
+
+    obtenerCanalesContactoPersona(idTercero: number) {
+        this.url = `${this.environment.UrlCore}/api/GestionCredito/obtenerCanalesContactoPersona`;
+        let params = new HttpParams().set('idTercero', idTercero);
+        return this.http.get<CanalesContacto[]>(this.url, { params });
+    }
+
+    obtenerHistorial(idModulo: number, idRegistro: number) {
+        this.url = `${this.environment.UrlCore}/api/GestionCredito/obtenerHistorial`;
+        let params = new HttpParams()
+            .set('idModulo', idModulo)
+            .set('idRegistro', idRegistro);
+        return this.http.get<LogGestionCreditoResponseDto[]>(this.url, { params });
+    }
+
+    actualizarAsesoriaCredito(request: ActualizarAsesoriaCreditoReq) {
+        this.url = `${this.environment.UrlCore}/api/GestionCredito/actualizarAsesoriaCredito`;
+        return this.http.post<number>(this.url, request);
     }
 }

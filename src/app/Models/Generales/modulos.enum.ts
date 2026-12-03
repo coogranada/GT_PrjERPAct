@@ -1,3 +1,4 @@
 export enum IdModulo {
-    GestionCredito = 90
+    GestionCredito = 89,
+    AsesoriaCredito = 96
 }

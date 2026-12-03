@@ -10,9 +10,9 @@
                     </div>
                     <div class="col-xs-8">
                         <select class="form-control" id="select" formControlName="idOperacion">
-                            <option value=""></option>
-                            <option [ngValue]=1>Buscar</option>
-                            <option [ngValue]=2>Nueva asesoria</option>
+                            <option [ngValue]=2>Buscar</option>
+                            <option [ngValue]=1>Editar</option>
+                            <option [ngValue]=43>Nueva asesoria</option>
                         </select>
                     </div>
                 </div>
@@ -260,10 +260,60 @@
                                         </div>
                                         }
                                     </div>
+
+                                    @if(af.idTipoDocumento.value === 3) {
+                                    <div class="col-lg-3">
+                                        <label for="primerNombreTercero" class="textNegrilla">Razón social: <span
+                                                class="grande">*</span></label>
+                                        <input type="text" class="form-control capitalize"
+                                            formControlName="primerNombre" maxlength="20" appSoloLetras>
+                                        @if (
+                                        af.primerNombre.hasError('required') &&
+                                        af.primerNombre.touched
+                                        ) {
+                                        <div class="help-block validationSpan">
+                                            Es obligatorio.
+                                        </div>
+                                        }
+                                    </div>
+
+                                    <div class="col-lg-3">
+                                        <label for="celularTercero" class="textNegrilla">Celular: <span
+                                                class="grande">*</span></label>
+                                        <input type="text" class="form-control" formControlName="celular" appSoloNumero
+                                            maxlength="10">
+                                        @if (
+                                        af.celular.hasError('required') &&
+                                        af.celular.touched
+                                        ) {
+                                        <div class="help-block validationSpan">
+                                            Es obligatorio.
+                                        </div>
+                                        }
+
+                                        @if (
+                                        af.celular.hasError('minlength') &&
+                                        af.celular.touched
+                                        ) {
+                                        <div class="help-block validationSpan">
+                                            El celular acepta mínimo 10 números.
+                                        </div>
+                                        }
+                                    </div>
+
+                                    <div class="col-lg-3">
+                                        <label for="correoTercero" class="textNegrilla">Correo:</label>
+                                        <input type="email" class="form-control" formControlName="correo">
+                                        @if (af.correo.hasError('email')) {
+                                        <span class="help-block validationSpan">Debe ingresar un correo válido.</span>
+                                        }
+                                    </div>
+                                    } @else {
                                     <div class="col-lg-3">
                                         <label for="primerApellidoTercero" class="textNegrilla">Primer apellido: <span
                                                 class="grande">*</span></label>
-                                        <input type="text" class="form-control capitalize" formControlName="primerApellido" maxlength="20" appSoloLetras>
+                                        <input type="text" class="form-control capitalize"
+                                            formControlName="primerApellido" maxlength="20" appSoloLetras>
                                         @if (
                                         af.primerApellido.hasError('required') &&
                                         af.primerApellido.touched
@@ -274,13 +324,16 @@
                                         }
                                     </div>
                                     <div class="col-lg-3">
-                                        <label for="segundoApellidoTercero" class="textNegrilla">Segundo apellido:</label>
-                                        <input type="text" class="form-control capitalize" formControlName="segundoApellido" maxlength="20" appSoloLetras>
+                                        <label for="segundoApellidoTercero" class="textNegrilla">Segundo
+                                            apellido:</label>
+                                        <input type="text" class="form-control capitalize"
+                                            formControlName="segundoApellido" maxlength="20" appSoloLetras>
                                     </div>
                                     <div class="col-lg-3">
                                         <label for="primerNombreTercero" class="textNegrilla">Primer nombre: <span
                                                 class="grande">*</span></label>
-                                        <input type="text" class="form-control capitalize" formControlName="primerNombre" maxlength="20" appSoloLetras>
+                                        <input type="text" class="form-control capitalize"
+                                            formControlName="primerNombre" maxlength="20" appSoloLetras>
                                         @if (
                                         af.primerNombre.hasError('required') &&
                                         af.primerNombre.touched
@@ -290,24 +343,39 @@
                                         </div>
                                         }
                                     </div>
+                                    }
+
+
                                 </div>
 
+                                @if(af.idTipoDocumento.value !== 3) {
                                 <div class="row mb-20">
                                     <div class="col-lg-3">
                                         <label for="segundoNombreTercero" class="textNegrilla">Segundo nombre: </label>
-                                        <input type="text" class="form-control capitalize" formControlName="segundoNombre" maxlength="20" appSoloLetras>
+                                        <input type="text" class="form-control capitalize"
+                                            formControlName="segundoNombre" maxlength="20" appSoloLetras>
                                     </div>
 
                                     <div class="col-lg-3">
                                         <label for="celularTercero" class="textNegrilla">Celular: <span
                                                 class="grande">*</span></label>
-                                        <input type="text" class="form-control" formControlName="celular" appSoloNumero maxlength="20">
+                                        <input type="text" class="form-control" formControlName="celular" appSoloNumero
+                                            maxlength="10">
                                         @if (
                                         af.celular.hasError('required') &&
                                         af.celular.touched
                                         ) {
                                         <div class="help-block validationSpan">
                                             Es obligatorio.
+                                        </div>
+                                        }
+
+                                        @if (
+                                        af.celular.hasError('minlength') &&
+                                        af.celular.touched
+                                        ) {
+                                        <div class="help-block validationSpan">
+                                            El celular acepta mínimo 10 números.
                                         </div>
                                         }
                                     </div>
@@ -320,6 +388,8 @@
                                         }
                                     </div>
                                 </div>
+                                }
+
 
                                 <div class="borde-morado"></div>
                                 }
@@ -408,12 +478,14 @@
                                 <div class="row">
                                     <div class="col-lg-3">
                                         <label for="pesoTercero" class="textNegrilla">Peso (kg):</label>
-                                        <input type="text" class="form-control" formControlName="peso" maxlength="3" appSoloNumero>
+                                        <input type="text" class="form-control" formControlName="peso" maxlength="3"
+                                            appSoloNumero>
                                     </div>
 
                                     <div class="col-lg-3">
                                         <label for="tallaTercero" class="textNegrilla">Talla (cm): </label>
-                                        <input type="text" class="form-control" formControlName="talla" maxlength="3" appSoloNumero>
+                                        <input type="text" class="form-control" formControlName="talla" maxlength="3"
+                                            appSoloNumero>
                                     </div>
                                 </div>
 
@@ -421,12 +493,14 @@
                             </form>
                             <div class="modal-footer">
                                 @if(existeElAsociado) {
-                                <button type="button" class="btn Gt-btn-verde" (click)="onClickGuardarInfoAsociado()">Continuar</button>
+                                <button type="button" class="btn Gt-btn-verde"
+                                    (click)="onClickContinuar()">Continuar</button>
                                 } @else {
-                                <button type="button" class="btn Gt-btn-verde" (click)="onClickGuardarInfoAsociado()">Guardar</button>
+                                <button type="button" class="btn Gt-btn-verde"
+                                    (click)="onClickGuardarInfoAsociado()">Guardar</button>
                                 }
-                            
-                            
+
+
                                 <button type="button" class="btn Gt-btn-morado" data-dismiss="modal"
                                     (click)="onClickCerrarModalNuevoAsociado()">Cerrar</button>
                             </div>
@@ -465,6 +539,10 @@
     <div class="panel-body pl-40 pt-0">
         <div class="tabbable">
             <ul class="nav nav-tabs">
+                <li class="nav-item" [class.active]="activeTab === 'saldosVigentes'"
+                    (click)="changeTab('saldosVigentes')">
+                    <a>Saldos vigentes</a>
+                </li>
                 <li class="nav-item" [class.active]="activeTab === 'negociacion'" (click)="changeTab('negociacion')">
                     <a>Negociación</a>
                 </li>
@@ -473,10 +551,7 @@
                     <a>Deducibles</a>
                 </li>
 
-                <li class="nav-item" [class.active]="activeTab === 'saldosVigentes'"
-                    (click)="changeTab('saldosVigentes')">
-                    <a>Saldos vigentes</a>
-                </li>
+
 
                 <li class="nav-item" [class.active]="activeTab === 'analisis'" (click)="onClickTabAnalisis()">
                     <a>Análisis</a>
@@ -485,20 +560,21 @@
                 <li class="nav-item" [class.active]="activeTab === 'alertas'" (click)="onClickTabAlertas()">
                     <a>Alertas</a>
                 </li>
+
+                <li class="nav-item" [class.active]="activeTab === 'historial'" (click)="onClickTabHistorial()">
+                    <a>Historial</a>
+                </li>
             </ul>
             <div class="tab-content">
-            
-                <app-tab-negociacion 
-                    [hidden]="activeTab !== 'negociacion'" 
-                    [formEncabezado]="formEncabezado"
-                    [saldoCancelar]="totalSaldoTotal" 
-                    [deducciones]="totalCuotaDed" 
-                    [idTercero]="idTercero" 
-                />
+
+                <app-tab-negociacion [hidden]="activeTab !== 'negociacion'" [formEncabezado]="formEncabezado"
+                    [asociadoForm]="infoAsociadoForm" [saldosVigentes]="saldosVigentes()" [deducibles]="deducibles()"
+                    [idTercero]="idTercero" (deduciblesChange)="onDeduciblesChange($event)"
+                    (asesoriaGuardada)="onAsesoriaGuardada($event)" />
 
 
                 <article [hidden]="activeTab !== 'deducibles'">
-                    @if(deducibles.length === 0) {
+                    @if(deducibles().length === 0) {
                     <div class="alert alert-secondary" role="alert">
                         No hay registros
                     </div>
@@ -516,7 +592,7 @@
                                 </tr>
                             </thead>
                             <tbody>
-                                @for (ded of deducibles; track ded.codigo) {
+                                @for (ded of deducibles(); track ded.codigo) {
                                 <tr [class.tr-selected]="ded.codigo === selectedRowDed"
                                     (click)="selectedRowDed = ded.codigo">
                                     <td class="text-center">{{ ded.codigo }}</td>
@@ -537,10 +613,10 @@
                                 <tr class="total-bg">
                                     <td colspan="2" class="text-center"><strong>Total</strong></td>
                                     <td class="">
-                                        <div class="align-right">{{ totalSaldoDed | currency }}</div>
+                                        <div class="align-right">{{ totalSaldoDed() | currency }}</div>
                                     </td>
                                     <td class="">
-                                        <div class="align-right">{{ totalCuotaDed | currency }}</div>
+                                        <div class="align-right">{{ totalCuotaDed() | currency }}</div>
                                     </td>
                                     <td class="text-center">—</td>
                                 </tr>
@@ -552,12 +628,101 @@
                 </article>
 
                 <article [hidden]="activeTab !== 'saldosVigentes'">
-                    @if(saldosVigentes.length === 0) {
+                    @if(saldosVigentes().length === 0) {
                     <div class="alert alert-secondary" role="alert">
                         No hay registros
                     </div>
                     } @else {
+                    <div>
+                        <!-- <button type="button" class="btn btn-default btn-icon"><i class="icon-sync" style="font-size:22px;"></i></button> -->
+                    </div>
                     <div class="table-responsive scrollTabla scroll-y-auto">
+
+                        @if(edicionSaldosVigentes) {
+                        <table class="table table-hover horizontal-scroll encabezado-fijo txtNoWrap">
+                            <thead>
+                                <tr>
+                                    <th class="text-center textNegrilla">Cuenta</th>
+                                    <th class="text-center textNegrilla">Saldo préstamo</th>
+                                    <th class="text-center textNegrilla">Interés corriente</th>
+                                    <th class="text-center textNegrilla">Interés de mora</th>
+                                    <th class="text-center textNegrilla">Abono en canje</th>
+                                    <th class="text-center textNegrilla">Saldo total</th>
+                                    <th class="text-center textNegrilla">Radicado</th>
+                                    <th class="text-center textNegrilla">Valor cuota</th>
+                                    <th class="text-center textNegrilla">Incluir</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @for (sald of saldosVigentes(); track sald.lngConsecutivo) {
+                                <tr class="cursor-pointer" [class.tr-selected]="sald.seleccionado === true"
+                                    (click)="onClickFilaSaldosVigentes(sald)">
+                                    <td>
+                                        <div class="align-right">{{ sald.lngIdCuenta }}</div>
+                                    </td>
+                                    <td>
+                                        <div class="align-right">{{ sald.curEfectivo | currency }}</div>
+                                    </td>
+                                    <td>
+                                        <div class="align-right">{{ sald.curIntVencidos | currency }}</div>
+                                    </td>
+                                    <td>
+                                        <div class="align-right">{{ sald.curIntMora | currency }}</div>
+                                    </td>
+                                    <td>
+                                        <div class="align-right">{{ sald.curCanje | currency }}</div>
+                                    </td>
+                                    <td>
+                                        <div class="align-right">{{ sald.saldoTotalDeuda | currency }}</div>
+                                    </td>
+                                    <td>
+                                        <div class="align-right">{{ sald.lngRadicado }}</div>
+                                    </td>
+                                    <td>
+                                        <div class="align-right">{{ sald.curCuota | currency }}</div>
+                                    </td>
+                                    <!-- <td><button class="btn Gt-btn-morado btn-icon legitRipple"><i class="icon-bin2"></i></button></td> -->
+                                    <td class="text-center">
+                                        <input type="checkbox" class="switchery chk-ajuste"
+                                            [checked]="sald.seleccionado">
+                                    </td>
+                                </tr>
+                                }
+
+                            </tbody>
+                            <tfoot class="total-tfoot">
+                                <tr class="total-bg">
+                                    <td class="text-center"><strong>Total</strong></td>
+                                    <td class="">
+                                        <div class="align-right">{{ totalesSaldosVigentes().totalSaldoPrestamo |
+                                            currency }}</div>
+                                    </td>
+                                    <td class="">
+                                        <div class="align-right">{{ totalesSaldosVigentes().totalInteresCorriente |
+                                            currency }}</div>
+                                    </td>
+                                    <td class="">
+                                        <div class="align-right">{{ totalesSaldosVigentes().totalInteresMora | currency
+                                            }}</div>
+                                    </td>
+                                    <td class="">
+                                        <div class="align-right">{{ totalesSaldosVigentes().totalAbonoCanje | currency
+                                            }}</div>
+                                    </td>
+                                    <td class="">
+                                        <div class="align-right">{{ totalesSaldosVigentes().totalSaldoTotal | currency
+                                            }}</div>
+                                    </td>
+                                    <td class="text-center">—</td>
+                                    <td class="">
+                                        <div class="align-right">{{ totalesSaldosVigentes().totalCuotaSaldosVig |
+                                            currency }}</div>
+                                    </td>
+                                    <td></td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                        } @else {
                         <table class="table table-hover horizontal-scroll encabezado-fijo txtNoWrap">
                             <thead>
                                 <tr>
@@ -572,7 +737,7 @@
                                 </tr>
                             </thead>
                             <tbody>
-                                @for (sald of saldosVigentes; track sald.lngConsecutivo) {
+                                @for (sald of saldosVigentes(); track sald.lngConsecutivo) {
                                 <tr [class.tr-selected]="sald.lngConsecutivo === selectedRowSaldosVig"
                                     (click)="selectedRowSaldosVig = sald.lngConsecutivo">
                                     <td>
@@ -607,27 +772,34 @@
                                 <tr class="total-bg">
                                     <td class="text-center"><strong>Total</strong></td>
                                     <td class="">
-                                        <div class="align-right">{{ totalSaldoPrestamo | currency }}</div>
+                                        <div class="align-right">{{ totalesSaldosVigentes().totalSaldoPrestamo |
+                                            currency }}</div>
                                     </td>
                                     <td class="">
-                                        <div class="align-right">{{ totalInteresCorriente | currency }}</div>
+                                        <div class="align-right">{{ totalesSaldosVigentes().totalInteresCorriente |
+                                            currency }}</div>
                                     </td>
                                     <td class="">
-                                        <div class="align-right">{{ totalInteresMora | currency }}</div>
+                                        <div class="align-right">{{ totalesSaldosVigentes().totalInteresMora | currency
+                                            }}</div>
                                     </td>
                                     <td class="">
-                                        <div class="align-right">{{ totalAbonoCanje | currency }}</div>
+                                        <div class="align-right">{{ totalesSaldosVigentes().totalAbonoCanje | currency
+                                            }}</div>
                                     </td>
                                     <td class="">
-                                        <div class="align-right">{{ totalSaldoTotal | currency }}</div>
+                                        <div class="align-right">{{ totalesSaldosVigentes().totalSaldoTotal | currency
+                                            }}</div>
                                     </td>
                                     <td class="text-center">—</td>
                                     <td class="">
-                                        <div class="align-right">{{ totalCuotaSaldosVig | currency }}</div>
+                                        <div class="align-right">{{ totalesSaldosVigentes().totalCuotaSaldosVig |
+                                            currency }}</div>
                                     </td>
                                 </tr>
                             </tfoot>
                         </table>
+                        }
                     </div>
                     }
 
@@ -733,9 +905,6 @@
                             }
                         </div>
                     </div>
-
-
-
                 </article>
 
                 <article [hidden]="activeTab !== 'alertas'">
@@ -760,6 +929,82 @@
 
                         </div>
 
+                    </div>
+                </article>
+
+                <article [hidden]="activeTab !== 'historial'">
+                    <div class="historial-container">
+                        <!-- Fechas -->
+                        <div class="fechas">
+                            <div>
+                                <div class="form-group">
+                                    <label class="textNegrilla">Fecha creación:</label>
+                                    <input type="text" class="form-control" disabled>
+                                </div>
+
+                            </div>
+                        </div>
+
+                        <!-- Historial -->
+                        <!-- <div class="col-xs-12 col-md-9 col-lg-9">
+                            <br>
+                            <div class="alert alert-secondary" role="alert">
+                                No hay registros
+                            </div>
+                        </div> -->
+
+                        @if(dataHistorial.length === 0) {
+                        <div class="col-xs-12 col-md-9 col-lg-9">
+                            <br>
+                            <div class="alert alert-secondary" role="alert">
+                                No hay registros
+                            </div>
+                        </div>
+                        } @else {
+                        <div class="historial-table-wrapper">
+                            <div class="table-responsive scrollTabla panel panel-default">
+
+                                <table class="table table-hover scrollTablaHistorial">
+                                    <thead>
+                                        <tr>
+                                            <th class="celda-fija-arriba">
+                                                <strong>Fecha</strong>
+                                            </th>
+                                            <th class="celda-fija-arriba">
+                                                <strong>Oficina</strong>
+                                            </th>
+                                            <th class="celda-fija-arriba">
+                                                <strong>Usuario responsable</strong>
+                                            </th>
+                                            <th class="celda-fija-izquierda celda-fija-arriba">
+                                                <strong>Operación</strong>
+                                            </th>
+                                            <th class="celda-fija-arriba">
+                                                <strong>Detalles</strong>
+                                            </th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @for(log of dataHistorial; track $index) {
+                                        <tr>
+                                            <td>{{ log.fechaModificacion | date:'yyyy/MM/dd HH:mm:ss' }}</td>
+                                            <td>{{ log.oficina }}</td>
+                                            <td>{{ log.nombreAsesor }}</td>
+                                            <td class="celda-fija-izquierda">{{ log.operacion }}</td>
+                                            <td></td>
+                                        </tr>
+                                        }
+
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                        }
+
+
+
+
+                        <!-- Fin Historial -->
                     </div>
                 </article>
             </div>

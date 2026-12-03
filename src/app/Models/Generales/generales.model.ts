@@ -4,10 +4,28 @@ export interface TiposDocumentoResponse {
 }
 
 export interface AsociadoResponse {
-    TipoDocumento: number;
+    IdTipoDocumento: number;
     NumeroDocumento: string;
     PrimerApellido: string;
     SegundoApellido: string;
     PrimerNombre: string;
     SegundoNombre: string;
+    IdOficina?: number;
+    NombreOficina?: string;
+    DescripcionRelacionTipo?: string;
+}
+
+export interface LogResponse {
+    fechaModificacion: string;
+    idAsesor: number;
+    idCuenta: number;
+    idJuridico: number;
+    idLog: number;
+    idModulo: number;
+    idOficina: number;
+    idOperacion: number;
+    idTercero: number;
+    idUsuarioErp: number;
+    jsonDto: string;
+    numeroDocumento: string;
 }

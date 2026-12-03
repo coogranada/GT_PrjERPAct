@@ -4,12 +4,9 @@
         <div>
             <div class="form-group">
                 <label class="textNegrilla">Fecha creación:</label>
-                <input type="text" class="form-control">
+                <input type="text" class="form-control" disabled>
             </div>
-            <div class="form-group">
-                <label class="textNegrilla">Fecha vencimiento:</label>
-                <input type="text" class="form-control">
-            </div>
+            
         </div>
     </div>
 
@@ -21,6 +18,14 @@
                             </div>
                         </div> -->
 
+    @if(data().length === 0) {
+    <div class="col-xs-12 col-md-9 col-lg-9">
+        <br>
+        <div class="alert alert-secondary" role="alert">
+            No hay registros
+        </div>
+    </div>
+    } @else {
     <div class="historial-table-wrapper">
         <div class="table-responsive scrollTabla panel panel-default">
 
@@ -48,41 +53,25 @@
                     </tr>
                 </thead>
                 <tbody>
+                    @for(log of data(); track $index) {
                     <tr>
-                        <td>2026/08/20 10:16:04</td>
-                        <td>Cali Centro</td>
-                        <td>Alvarez Suarez Luis Felipe</td>
-                        <td class="celda-fija-izquierda">Cambiar
-                            codeudores</td>
-                        <td><strong>Anterior:</strong> 32791639 Giraldo
-                            Leiva Angela Maria | <strong>Actualiza:</strong> 32791639 Giraldo Leiva
-                            Angela Maria - 43644453 Zora Gomez Thatiana Nayibis</td>
-                        <td class="operacionFija"></td>
-                    </tr>
-                    <tr>
-                        <td>2026/08/20 10:18:20</td>
-                        <td>Cali Centro</td>
-                        <td>Alvarez Suarez Luis Felipe</td>
-                        <td class="celda-fija-izquierda">Cambiar
-                            codeudores</td>
-                        <td><strong>Anterior:</strong> 43644453 Zora
-                            Gomez Thatiana Nayibis - 32791639 Giraldo Leiva Angela Maria |
-                            <strong>Actualiza:</strong> 32791639 Giraldo Leiva Angela Maria
-                        </td>
-                        <td class="operacionFija"></td>
-                    </tr>
-                    <tr>
-                        <td>2017/09/22 15:29:46</td>
-                        <td></td>
-                        <td>Aristizabal Hoyos Maria Norbeli</td>
-                        <td class="celda-fija-izquierda">Cambio de
-                            Plazo</td>
+                        <td>{{ log.fechaModificacion | date:'yyyy/MM/dd HH:mm:ss' }}</td>
+                        <td>{{ log.oficina }}</td>
+                        <td>{{ log.nombreAsesor }}</td>
+                        <td class="celda-fija-izquierda">{{ log.operacion }}</td>
                         <td></td>
                         <td class="operacionFija"></td>
                     </tr>
+                    }
+
                 </tbody>
             </table>
         </div>
     </div>
+    }
+
+
+
+
     <!-- Fin Historial -->
 </div>
