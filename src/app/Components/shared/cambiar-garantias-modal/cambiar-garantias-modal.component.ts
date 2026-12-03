@@ -585,7 +585,7 @@ export class CambiarGarantiasModalComponent {
         totalCompartidas
       );
     });
-    if(this.moduloInvocacion == IdModulo.GestionCredito) this.valorCoberturaCompartidas += this.valorCoberturaDisponibleDeudor;
+    if(this.moduloInvocacion == IdModulo.AsesoriaCredito) this.valorCoberturaCompartidas += this.valorCoberturaDisponibleDeudor;
 
     this.valorRespaldadoCompartidas = totalCompartidas.valor;
 

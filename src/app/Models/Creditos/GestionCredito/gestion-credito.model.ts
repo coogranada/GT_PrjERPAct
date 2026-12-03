@@ -1,6 +1,7 @@
 import { FormControl, FormGroup } from "@angular/forms"
 import {  FormaPagoEnum, GarantiaEnum, PeriodoPagoEnum, TipoSistemas } from "../../Productos/cartera/gestion-credito.enum";
 import { CriterioBusquedaAsesoria } from "./gestion-credito-enum";
+import { CANALES_CONTACTO } from "./gestion-credito-constants";
 
 
 export interface AsesoriaEncabezadoForm {
@@ -24,21 +25,21 @@ export interface NegociacionForm {
     producto: FormControl<string>;
     idLinea: FormControl<number | null>;
     linea: FormControl<string>;
-    // idSistema: FormControl<TipoSistemas | null>;
     sistema: FormControl<string>;
     selectSistema: FormControl<TipoSistemas | null>;
-    // idFormaPago: FormControl<FormaPagoEnum | null>;
+    idSistema: FormControl<TipoSistemas | null>;
     formaPago: FormControl<string>;
     selectFormaPago: FormControl<FormaPagoEnum | null>;
-    // idPeriodoCapital: FormControl<PeriodoPagoEnum | null>;
+    idFormaPago: FormControl<FormaPagoEnum | null>;
     periodoCapital: FormControl<string>;
     selectPeriodoCapital: FormControl<PeriodoPagoEnum | null>;
-    // idPeriodoInteres: FormControl<PeriodoPagoEnum | null>;
+    idPeriodoCapital: FormControl<PeriodoPagoEnum | null>;
     periodoInteres: FormControl<string>;
     selectPeriodoInteres: FormControl<PeriodoPagoEnum | null>;
-    monto: FormControl<number | null>;
-    plazo: FormControl<number | null>;
-    periodoGracia: FormControl<number | null>;
+    idPeriodoInteres: FormControl<PeriodoPagoEnum | null>;
+    monto: FormControl<string>;
+    plazo: FormControl<string>;
+    periodoGracia: FormControl<string>;
     idGarantia: FormControl<GarantiaEnum | null>;
     garantia: FormControl<string>;
     selectGarantia: FormControl<GarantiaEnum | null>;
@@ -53,9 +54,10 @@ export interface NegociacionForm {
     tasaEfectiva: FormControl<number | null>;
     indicador: FormControl<string>;
     puntos: FormControl<number | null>;
-    // cuota: FormControl<number | null>;
 }
 
+export type NombreControl = keyof NegociacionForm;
+      
 export interface ProductoCredito {
     idProducto: number;
     DescripcionProducto: string;
@@ -67,6 +69,7 @@ export interface LineaResponse {
     idProducto: number;
     sigla: string;
     tipoConfiguracionSistema: number;
+    diasGracia: number | null;
 }
 
 export interface TiposGarantiasResponse {
@@ -77,6 +80,8 @@ export interface TiposGarantiasResponse {
 export interface CombinacionResponse {
   plazoMinimo: number;
   plazoMaximo: number;
+  montoMinimo: number;
+  montoMaximo: number;
   idGarantia: number;
   idFormaPago: number;
   idPeriodoPagoInteres: number;
@@ -215,6 +220,7 @@ export interface SaldosVigentesResponse {
 
   intLinea: number;
   lngIdCuenta: number;
+  seleccionado?: boolean;
 }
 
 export interface InfoAsociadoForm {
@@ -227,8 +233,8 @@ export interface InfoAsociadoForm {
     celular: FormControl<string>;
     correo: FormControl<string>;
     canalesContacto: FormGroup<CanalesContactoForm>;
-    peso: FormControl<number | null>;
-    talla: FormControl<number | null>;
+    peso: FormControl<string>;
+    talla: FormControl<string>;
 }
 
 export interface CanalesContactoForm {
@@ -244,18 +250,115 @@ export interface CanalesContactoForm {
 export interface CalcularCreditoRequest {
     numeroDocumento: string;
     idLinea: number;
-    idSistema: number;
+    idSistema: TipoSistemas;
     idFormaPago: number;
-    idPeriodoCapital: number;
-    idPeriodoInteres: number;
+    idPeriodoCapital: PeriodoPagoEnum;
+    idPeriodoInteres: PeriodoPagoEnum;
     monto: number;
     plazo: number;
-    idGarantia: number;
+    idGarantia: GarantiaEnum;
+    periodoGracia?: number;
 }
 
 export interface CalcularCreditoResponse {
     tasaEfectiva: number;
     tasaNominal: number;
     tasaPeriodica: number;
+    idIndicador: number;
+    indicador: string;
+    puntosIndicador: number;
+    tasaIndicador: number;
     cuota: number;
+    deducibles: DeduciblesResponse[];
+}
+
+export interface PersonaParcial {
+    idTipoDocumento: number;
+    tipoDocumento: string;
+    primerApellido: string;
+    segundoApellido: string;
+    primerNombre: string;
+    segundoNombre: string;
+    celular: string;
+    correo: string;
+}
+
+
+export interface GuardarAsesoriaCreditoReq {
+    idOficina: number;
+    idAsesor: number;
+    idAsesorExterno: number;
+    idTipoGarantia: number;
+    calcularData: CalcularCreditoRequest;
+    nuevaPersonaInfo?: PersonaParcial;
+    saldosVigentesIdCuenta: number[];
+    canalesContacto: number[];
+}
+
+export interface CanalesContacto {
+    idCanalContacto: number;
+    idTercero: number;
+}
+
+export type AccionAsesoria = 'CREADA' | 'EDITADA' | 'ELIMINADA';
+
+export interface AsesoriaEvento {
+  idAsesoria: number;
+  accion: AccionAsesoria;
+}
+
+type CanalesContactoType = typeof CANALES_CONTACTO[keyof typeof CANALES_CONTACTO];
+
+export interface AsesoriaLog {
+    idLinea: number;
+    sistema: string;
+    periodoCapital: string;
+    periodoInteres: string;
+    formaPago: string;
+    monto: string;
+    plazo: number;
+    periodoGracia: number;
+    garantia: string;
+    tipoGarantia: string;
+    tasaPeriodica: string;
+    tasaEfectiva: string;
+    tasaNominal: string;
+    indicador: string;
+    puntos: string;
+    valorPrestamo: string;
+    deducciones: string;
+    otrosCobros: string;
+    saldoACancelar: string;
+    desembolso: string;
+    cuotaSinDeducibles: string;
+    cuotaConDeducibles: string; 
+
+    asesor: string;
+    idAsesorExterno: number;
+    asesorExterno: string;
+
+    canalesContacto: CanalesContactoType[],
+    peso?: number;
+    talla?: number;
+}
+
+export interface LogGestionCreditoResponseDto {
+  idAsesor: number;
+  idOficina: number;
+  oficina: string;
+  idOperacion: number;
+  operacion: string;
+  nombreAsesor: string;
+  fechaModificacion: string | Date;
+  detalles?: string | null;
+}
+
+
+export interface ActualizarAsesoriaCreditoReq {
+    idAsesoria: number;
+    idOficina: number;
+    idAsesor: number;
+    idTipoGarantia: number;
+    calcularData: CalcularCreditoRequest;
+    saldosVigentesIdCuenta: number[];
 }

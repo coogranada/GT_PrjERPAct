@@ -9,6 +9,7 @@ export const ERP_MESSAGES = {
     FILTRO_DUPLICADO: 'Filtro seleccionado ya existe.',
     ACTUALIZACION_DEMORADA: 'Asociado no se ha actualizado en los últimos 6 meses.',
     CUENTA_REQUERIDA: 'Debe buscar una cuenta para realizar esta operación.',
+    ASESORIA_REQUERIDA: 'Debe buscar una asesoria para realizar esta operación.',
     CAMBIO_EXITOSO: 'El cambio de {0} se realizó correctamente.',
     CAMBIO_NO_EXITOSO: 'El cambio de {0} no se realizó correctamente.',
     ACTUALIZACION_NO_EXITOSA: 'El cambio de {0} no se realizó correctamente.',
