@@ -359,46 +359,73 @@ export class UsuariosComponent implements OnInit {
   CambioOficina() {
     this.usuariosFrom.get('IdOficina')?.setValue(null);
   }
-  ActualizarUsuarios() { 
+  ActualizarUsuarios() {
     if (this.usuariosFrom.valid) {
-    this.loading.show();
-    const nombreCompleto = this.usuariosFrom.get('Nombre')?.value + ','
-      + this.usuariosFrom.get('SegundoNombre')?.value + ','
-      + this.usuariosFrom.get('Apellido')?.value + ','
-      + this.usuariosFrom.get('SegundoApellido')?.value;
-    this.usuariosFrom.get('Nombre')?.setValue(nombreCompleto);
+      this.loading.show();
+      const nombreCompleto =
+        this.usuariosFrom.get('Nombre')?.value + ',' +
+        this.usuariosFrom.get('SegundoNombre')?.value + ',' +
+        this.usuariosFrom.get('Apellido')?.value + ',' +
+        this.usuariosFrom.get('SegundoApellido')?.value;
+      this.usuariosFrom.get('Nombre')?.setValue(nombreCompleto);
+      if (this.usuariosFrom.get('IdArea')?.value === null) {
+        this.usuariosFrom.get('IdArea')?.setValue(
+          this.usuariosFrom.get('AreaL')?.value.IdArea
+        );
+      }
+      if (this.usuariosFrom.get('IdCargo')?.value === null) {
+        this.usuariosFrom.get('IdCargo')?.setValue(
+          this.usuariosFrom.get('CargoL')?.value.IdCargo
+        );
+      }
+      if (this.usuariosFrom.get('IdOficina')?.value === null) {
+        this.usuariosFrom.get('IdOficina')?.setValue(
+          this.usuariosFrom.get('OficinaL')?.value.IdLista
+        );
+      }
+      this.infoForm = this.usuariosFrom.value;
+      this.GuardarLog(this.infoForm, 97, 0, 0, 9);
+      this.usuariosServices
+        .updateUsuario(this.usuariosFrom.value)
+        .subscribe(
+          (result: any) => {
+            this.loading.hide();
+            if (result?.TipoAlerta === 'Error') {
+              this.notificacion.onDanger(
+                'Error',
+                result.Mensaje
+              );
+              return;
+            }
+            this.bloqueoBtnAgregar = true;
+            this.disableActualizar = true;
 
-    if (this.usuariosFrom.get('IdArea')?.value === null) {
-      this.usuariosFrom.get('IdArea')?.setValue(this.usuariosFrom.get('AreaL')?.value.IdArea);
-    } if (this.usuariosFrom.get('IdCargo')?.value === null) {
-      this.usuariosFrom.get('IdCargo')?.setValue(this.usuariosFrom.get('CargoL')?.value.IdCargo);
-    } if (this.usuariosFrom.get('IdOficina')?.value === null) {
-      this.usuariosFrom.get('IdOficina')?.setValue(this.usuariosFrom.get('OficinaL')?.value.IdLista);
-    }
-      this.infoForm = this.usuariosFrom.value;  
-      this.GuardarLog(this.infoForm, 97, 0, 0, 9);// ACTUALIZAR
-     this.usuariosServices.updateUsuario(this.usuariosFrom.value).subscribe(result => {
-         this.loading.hide();
-         if (result) {           
-           this.bloqueoBtnAgregar = true;
-           this.disableActualizar = true;
-           this.notificacion.onSuccess('Exitoso', 'El usuario se actualizó correctamente.');
-           this.items = [];
-           this.isdisabled = false;          
-           this.usuariosFrom.reset();
-         } else {
-           this.disableActualizar = true;
-           this.notificacion.onDanger('Error', 'Ocurrió un error al actualizar el usuario.');
-         }
-       },
-       error => {
-         this.loading.hide();
-         const errorMessage = <any>error;
-         this.notificacion.onDanger('Error', error);
-         console.log(errorMessage);
-       });
+            this.notificacion.onSuccess(
+              'Exitoso',
+              'El usuario se actualizó correctamente.'
+            );
+
+            this.items = [];
+            this.isdisabled = false;
+            this.usuariosFrom.reset();
+          },
+          error => {
+
+            this.loading.hide();
+
+            this.notificacion.onDanger(
+              'Error',
+              'Ocurrió un error al actualizar el usuario.'
+            );
+
+            console.log(error);
+          }
+        );
+
     } else {
+
       this.ValidErrorForm(this.usuariosFrom);
+
     }
   }
   ActualizarImagenUsuario() {
