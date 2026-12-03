@@ -62,8 +62,8 @@ export class OperacionesService {
         this.url = `${this.environment.Url}/PermisoXPerfilAndXModulo`;
         return this._http.post<any>(this.url, Datos);
     }
-     ModulosPermitidos(perfil: number): Observable<any> {
-        this.url = `${this.environment.Url}/ObtenerModulosPorPerfil?idPerfil=${perfil}`;
+     ModulosPermitidos(usuario: number): Observable<any> {
+        this.url = `${this.environment.Url}/ObtenerModulosPorPerfil?idUsuario=${usuario}`;
         return this._http.get<any>(this.url);
     }
 }
