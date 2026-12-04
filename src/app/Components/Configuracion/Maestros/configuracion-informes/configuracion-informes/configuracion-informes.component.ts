@@ -28,7 +28,7 @@ export class ConfiguracionInformesComponent implements OnInit {
   primaryColour = 'rgb(13,165,80)';
   secondaryColour = 'rgb(13,165,80,0.7)';
 
-  CodModuloAdmitidos = [82, 76] //Aqui se debe adicionar los nuevos módulos asignados a los informes 
+  CodModuloAdmitidos = [82, 76, 94, 96] //Aqui se debe adicionar los nuevos módulos asignados a los informes 
   public filtroBusqueda = '';
   public selectedId: number = 0;
   public selectedIdConfig: number = 0;
