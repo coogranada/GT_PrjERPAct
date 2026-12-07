@@ -10,7 +10,8 @@
                 (selected)="onProductoSeleccionado($event)" [disabled]="productoBtnDisabled"
                 [mensajeNoEncontrado]="mensajeProductoNoEncontrado" [permitirBusquedaVacia]="true">
 
-                @if(negF.idProducto.touched && (negF.idProducto.hasError('required') || negF.producto.hasError('required'))) {
+                @if(negF.idProducto.touched && (negF.idProducto.hasError('required') ||
+                negF.producto.hasError('required'))) {
                 <div error class="help-block">Campo obligatorio.</div>
                 }
 
@@ -39,17 +40,17 @@
             <div class="row">
                 <div class="col-xs-9 col-lg-12">
                     @if(mostrarSelectSistemas) {
-                        <select id="selectSistema" formControlName="selectSistema" class="form-control">
-                            <option [ngValue]="null">-- Seleccione --</option>
-                            @for (sis of sistemas; track sis.id) {
-                            <option [ngValue]="sis.id">
-                                {{ sis.descripcion }}
-                            </option>
-                            }
-                        </select>
-                        @if(negF.selectSistema.touched && (negF.selectSistema.hasError('required'))) {
-                        <div error class="help-block">Campo obligatorio.</div>
+                    <select id="selectSistema" formControlName="selectSistema" class="form-control">
+                        <option [ngValue]="null">-- Seleccione --</option>
+                        @for (sis of sistemas; track sis.id) {
+                        <option [ngValue]="sis.id">
+                            {{ sis.descripcion }}
+                        </option>
                         }
+                    </select>
+                    @if(negF.selectSistema.touched && (negF.selectSistema.hasError('required'))) {
+                    <div error class="help-block">Campo obligatorio.</div>
+                    }
                     } @else {
                     <input type="text" id="sistema" class="form-control" formControlName="sistema">
                     }
@@ -78,7 +79,7 @@
                         }
                     </select>
                     @if(negF.selectPeriodoCapital.touched && (negF.selectPeriodoCapital.hasError('required'))) {
-                        <div error class="help-block">Campo obligatorio.</div>
+                    <div error class="help-block">Campo obligatorio.</div>
                     }
                     } @else {
 
@@ -109,7 +110,7 @@
                         </option>
                         }
                     </select>
-                    
+
                     @if(formNegociacion.errors?.['interesMayorQueCapital']) {
                     <span class="help-block">El período de pago de intereses no puede ser mayor que el período de pago
                         de capital.</span>
@@ -121,7 +122,7 @@
                     }
 
                     @else if(negF.selectPeriodoInteres.touched && (negF.selectPeriodoInteres.hasError('required'))) {
-                        <div error class="help-block">Campo obligatorio.</div>
+                    <div error class="help-block">Campo obligatorio.</div>
                     }
                     } @else {
 
@@ -152,7 +153,7 @@
                         }
                     </select>
                     @if(negF.selectFormaPago.touched && (negF.selectFormaPago.hasError('required'))) {
-                        <div error class="help-block">Campo obligatorio.</div>
+                    <div error class="help-block">Campo obligatorio.</div>
                     }
                     } @else {
                     <input type="text" id="formaPago" class="form-control" formControlName="formaPago">
@@ -176,11 +177,12 @@
                         appMonedaDirectiva>
 
                     @if(negF.monto.touched && (negF.monto.hasError('required'))) {
-                        <div error class="help-block">Campo obligatorio.</div>
+                    <div error class="help-block">Campo obligatorio.</div>
                     }
 
                     @else if(negF.monto.hasError('min') || negF.monto.hasError('max')) {
-                    <span class="help-block">Monto mínimo: {{ montoMinimo | number:'1.2-2' }} <br> Monto máximo: {{ montoMaximo | number:'1.2-2' }}
+                    <span class="help-block">Monto mínimo: {{ montoMinimo | number:'1.2-2' }} <br> Monto máximo: {{
+                        montoMaximo | number:'1.2-2' }}
                     </span>
                     }
                 </div>
@@ -208,7 +210,7 @@
                     }
 
                     @else if(negF.plazo.touched && (negF.plazo.hasError('required'))) {
-                        <div error class="help-block">Campo obligatorio.</div>
+                    <div error class="help-block">Campo obligatorio.</div>
                     }
 
                 </div>
@@ -255,7 +257,7 @@
                         }
                     </select>
                     @if(negF.selectGarantia.touched && (negF.selectGarantia.hasError('required'))) {
-                        <div error class="help-block">Campo obligatorio.</div>
+                    <div error class="help-block">Campo obligatorio.</div>
                     }
                     } @else {
                     <input type="text" id="garantia" class="form-control" formControlName="garantia">
@@ -274,8 +276,7 @@
                 @if(mostrarModalGarantias) {
                 <app-cambiar-garantias-modal [tituloModal]="'Garantias'" [moduloInvocacion]="Modulo.GestionCredito"
                     [textoBotonConfirmar]="'Guardar'" #modalGarantias [datosCuenta]="datosCuenta"
-                    [SaldoCapital]="+negF.monto.value"
-                    [listGarantiasDisponiblesDeudor]="listGarantiasDisponiblesDeudor"
+                    [SaldoCapital]="+negF.monto.value" [listGarantiasDisponiblesDeudor]="listGarantiasDisponiblesDeudor"
                     [listGarantiasDisponiblesCodeudor]="[]"
                     [garantiasCompartidasBackendInput]="garantiasCompartidasBackend"
                     [garantiasRealesAsignadasInput]="garantiasRealesAsignadas"
@@ -296,7 +297,8 @@
             [buscarPorDescripcionObs]="buscarTiposGarantiasPorNombre" (selected)="onTipoGarantiaSeleccionada($event)"
             [disabled]="tipoGarantiaBtnDisabled" [permitirBusquedaVacia]="true">
 
-            @if(negF.idTipoGarantia.touched && (negF.idTipoGarantia.hasError('required') || negF.tipoGarantia.hasError('required'))) {
+            @if(negF.idTipoGarantia.touched && (negF.idTipoGarantia.hasError('required') ||
+            negF.tipoGarantia.hasError('required'))) {
             <div error class="help-block">Campo obligatorio.</div>
             }
         </app-input-busqueda>
@@ -316,21 +318,16 @@
             </div>
         </div>
         @if(negF.idAsesor.hasError('required') || negF.nombreAsesor.hasError('required')) {
-            <div error class="help-block">Campo obligatorio.</div>
-            }
+        <div error class="help-block">Campo obligatorio.</div>
+        }
 
         <div class="col-lg-1"></div>
 
-        <app-input-busqueda label="Asesor Externo" [requerido]="true" titulo="Asesor Externo"
-            [codigoControl]="negF.idAsesorExterno" [descripcionControl]="negF.nombreAsesorExterno"
-            [columns]="columnasAsesorExterno" codigoField="intIdAsesor" descripcionField="Nombre"
-            [buscarPorCodigoObs]="buscarAsesorExtPorCodigo" [buscarPorDescripcionObs]="buscarAsesorExtPorNombre"
-            (selected)="onAsesorExternoMapeado($event)" [disabled]="asesorExtBtnDisabled"
-            [mensajeNoEncontrado]="mensajeAsesorExtNoEncontrado">
-        
-            @if(negF.idAsesorExterno.touched && (negF.idAsesorExterno.hasError('required') || negF.nombreAsesorExterno.hasError('required'))) {
-            <div error class="help-block">Campo obligatorio.</div>
-            }
+        <app-input-busqueda label="Asesor Externo" titulo="Asesor Externo" [codigoControl]="negF.idAsesorExterno"
+            [descripcionControl]="negF.nombreAsesorExterno" [columns]="columnasAsesorExterno" codigoField="intIdAsesor"
+            descripcionField="Nombre" [buscarPorCodigoObs]="buscarAsesorExtPorCodigo"
+            [buscarPorDescripcionObs]="buscarAsesorExtPorNombre" (selected)="onAsesorExternoMapeado($event)"
+            [disabled]="asesorExtBtnDisabled" [mensajeNoEncontrado]="mensajeAsesorExtNoEncontrado">
         </app-input-busqueda>
 
     </div>
@@ -401,22 +398,23 @@
 
         <div class="col-lg-1"></div>
 
-        @if(botonesVisibles) {
+        @if(esModoEdicion) {
         <div class="col-xs-3 col-lg-3">
             <div class="btn-space"></div>
             <button class="btn Gt-btn-morado" (click)="onClickCalcular()">Calcular</button>
 
             @if(idOperacion == 43) {
-                <button class="btn Gt-btn-verde ml-10" [disabled]="!calculoVigente" (click)="onClickGuardar()">Guardar</button>
+            <button class="btn Gt-btn-verde ml-10" [disabled]="!calculoVigente"
+                (click)="onClickGuardar()">Guardar</button>
             }
 
             @else if(idOperacion == 1) {
-                <button class="btn Gt-btn-verde ml-10" [disabled]="!haCambiadoSaldosVigentes" (click)="onClickActualizar()">Actualizar</button>
+            <button class="btn Gt-btn-verde ml-10" [disabled]="!calculoVigente" (click)="onClickActualizar()">Actualizar</button>
             }
 
         </div>
         }
-        
+
 
     </div>
 
@@ -427,7 +425,7 @@
             <div class="total-item">
                 <div class="">Valor préstamo</div>
                 <div class="textNegrilla total-item-text">
-                    {{ valorPrestamo | number:'1.2-2' }}
+                    {{ (negF.monto.value || 0) | number:'1.2-2' }}
                 </div>
 
                 <div class="signo-resta icon-minus-circle2"></div>
@@ -445,19 +443,25 @@
             </div>
 
 
-
             <div class="total-item">
-                <div class="">
+                <div class="d-flex flex-a-center">
                     Otros cobros
                     <div class="mensajeInfo">
                         <i class="icon-info22"></i>
                         <span class="mensajeInfoText">
-                            Unioncoop
+                            UnionCoop
                         </span>
                     </div>
+                    @if(esModoEdicion) {
+                    <label class="angular-switch-xs ml-auto" title="Incluir o excluir otros cobros.">
+                        <input type="checkbox" [checked]="tieneOtrosCobros()" (change)="onToggleOtrosCobros($event)" />
+                        <span class="slider"></span>
+                    </label>
+                    }
+
                 </div>
                 <div class="textNegrilla total-item-text">
-                    0.00
+                    {{ otrosCobros() | number:'1.2-2' }}
                 </div>
                 <div class="signo-resta icon-minus-circle2"></div>
             </div>
@@ -477,7 +481,7 @@
             <div class="total-item">
                 <div class="">Desembolso</div>
                 <div class="textNegrilla total-item-text text-red">
-                    {{ desembolso | number:'1.2-2' }}
+                    {{ desembolso() | number:'1.2-2' }}
                 </div>
             </div>
 

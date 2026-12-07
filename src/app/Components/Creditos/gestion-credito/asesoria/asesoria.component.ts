@@ -26,13 +26,12 @@ import { CANALES_CONTACTO, CANALES_CONTACTO_IDS } from '../../../../Models/Credi
 import { IdModulo } from '../../../../Models/Generales/modulos.enum';
 import { IdOperacion } from '../../../../Models/Generales/operacion.enums';
 import { AsesoriaTerminoService } from '../../../../Services/Productos/asesoriaTermino.service';
-import { TablaHistorialComponent } from '../../../shared/tabla-historial/tabla-historial.component';
 import { OperacionesService } from '../../../../Services/Maestros/operaciones.service';
 import { GarantiaEnum } from '../../../../Models/Productos/cartera/gestion-credito.enum';
 
 @Component({
   selector: 'app-asesoria',
-  imports: [ReactiveFormsModule, ShareComponentModule, TabNegociacionComponent, CurrencyPipe, AsyncPipe, ConcatWithSpacePipe, SoloLetrasDirective, TablaHistorialComponent, DatePipe],
+  imports: [ReactiveFormsModule, ShareComponentModule, TabNegociacionComponent, CurrencyPipe, AsyncPipe, ConcatWithSpacePipe, SoloLetrasDirective, DatePipe],
   templateUrl: './asesoria.component.html',
   styleUrl: './asesoria.component.css',
   providers: [GestionCreditoService, AsesoriaTerminoService]
@@ -149,6 +148,7 @@ export class AsesoriaComponent {
   asociadoFormEstadoInicial: any;
   asociadoFormSubmitted = false;
   dataHistorial: LogGestionCreditoResponseDto[] = [];
+  fechaCreacion: string | null = null;
   // #endregion
 
 
@@ -156,6 +156,7 @@ export class AsesoriaComponent {
   private destroy$ = new Subject<void>();
   private ultimaOperacionValida: IdOperacion | null = null;
   private ultimaAsesoriaBuscada: AsesoriaLog | null = null;
+  private radSaldosVigentesAsesoria: number[] = [];
   // private negociacion: ConsultarNegociacionAsesoriaCreditoResponse | null = null;
   // #endregion
 
@@ -252,9 +253,9 @@ export class AsesoriaComponent {
           this.gestionCreditoService.buscarLineas(ctrls.idProducto.value!, ctrls.idLinea.value).subscribe({
             next: linea => {
               this.loading.hide();
+              this.existeElAsociado = true;
+              this.abrirModalInfoAsociado(false);
               this.tabNegociacion().onLineaSeleccionada(linea[0]);
-              this.edicionSaldosVigentes = true;
-
               this.tabNegociacion().mostrarSelects();
               this.tabNegociacion().habilitarEstadoInputProd(false);
               ctrls.idLinea.enable({ emitEvent: false });
@@ -272,8 +273,9 @@ export class AsesoriaComponent {
                 this.tabNegociacion().negF.idTipoGarantia.enable();
                 this.tabNegociacion().negF.tipoGarantia.enable();
                 this.tabNegociacion().tipoGarantiaBtnDisabled = false;
-
+                
               }
+              this.tabNegociacion().ultimaDataAlEditar = this.tabNegociacion().obtenerDataEditable();              
 
             },
             error: () => {
@@ -403,7 +405,7 @@ export class AsesoriaComponent {
     }, { emitEvent: false });
   }
 
-  cargarAsesoria(idAsesoria: number): Observable<any> {
+  cargarAsesoria(idAsesoria: number): Observable<ConsultarAsesoriaResponse> {
     this.loading.show();
 
     return this.gestionCreditoService.consultarAsesoria(idAsesoria).pipe(
@@ -411,20 +413,21 @@ export class AsesoriaComponent {
         if (!asesoria) {
           return throwError(() => ({ status: 404 }));
         }
-        return forkJoin({
-          asesoria: of(asesoria),
-          negociacion: this.gestionCreditoService.consultarNegociacion(idAsesoria),
-          deducibles: this.gestionCreditoService.obtenerDeducibles(idAsesoria),
-          saldosVigentes: this.gestionCreditoService.obtenerSaldosVigentes(idAsesoria, null)
-        });
+
+        return of(asesoria);
       }),
-      tap(({ asesoria, negociacion, deducibles, saldosVigentes }) => {
-        this.deducibles.set(deducibles);
-        this.saldosVigentes.set(saldosVigentes.map(s => ({ ...s, seleccionado: true })));
+      tap(asesoria => {
+
+        this.deducibles.set(asesoria.deducibles);
+        this.saldosVigentes.set(asesoria.saldosVigentes.map(s => ({ ...s, seleccionado: true })));
+        this.radSaldosVigentesAsesoria = asesoria.saldosVigentes.map(s => s.lngRadicado);
         this.cargarAsesoriaEnFormulario(asesoria);
-        this.tabNegociacion().cargarNegociacionEnFormulario(negociacion);
-        this.tabNegociacion().cargarGarantias(asesoria.idTercero).subscribe();
+        this.cargarCanalesContacto(asesoria.asociado.canalesContacto);
+        this.tabNegociacion().cargarNegociacionEnFormulario(asesoria.negociacion);
+        this.tabNegociacion().cargarGarantias(asesoria.asociado.idTercero).subscribe();
         this.changeTab('saldosVigentes');
+        this.fechaCreacion = formatDate(asesoria.fechaMatricula, 'yyyy/MM/dd HH:mm:ss', 'en');
+        
         // this.negociacion = negociacion;
       }),
       catchError((err: HttpErrorResponse) => {
@@ -438,7 +441,6 @@ export class AsesoriaComponent {
       finalize(() => this.loading.hide())
     );
   }
-
 
   onClickBuscarAsesosrias() {
     const criterioBusqueda = this.formEncabezado.controls.criterioBusqueda.value;
@@ -651,7 +653,8 @@ export class AsesoriaComponent {
               this.loading.hide();
               this.abrirModalInfoAsociado();
               this.cargarCanalesContacto(result.map(c => c.idCanalContacto));
-            }
+            },
+            error: () => this.loading.hide()
           });
         } else {
           this.abrirModalInfoAsociado();
@@ -779,7 +782,18 @@ export class AsesoriaComponent {
             this.activeTab = 'saldosVigentes';
           }
           this.tabNegociacion().habilitarEstadoInputProd(false);
-          this.saldosVigentes.set(saldosVigentes.map(s => ({ ...s, seleccionado: true })));
+          
+          if(this.formEncabezado.controls.idOperacion.value === IdOperacion.NuevaAsesoria) {
+          }
+          
+          this.saldosVigentes.set(saldosVigentes.map(s => {
+
+            if(this.formEncabezado.controls.idOperacion.value === IdOperacion.Editar) {
+              return { ...s, seleccionado: this.radSaldosVigentesAsesoria.includes(s.lngRadicado) };
+            }
+
+            return { ...s, seleccionado: true };
+          }));
           this.edicionSaldosVigentes = true;
         },
         error: () => {
@@ -860,26 +874,26 @@ export class AsesoriaComponent {
       segundoApellido: sa,
       primerNombre: pn,
       segundoNombre: sn
-    } = asesoria;
+    } = asesoria.asociado;
 
     const nombreAsociado = concatWithSpace(pa, sa, pn, sn);
 
     this.formEncabezado.patchValue({
-      idOficinaAsociado: asesoria.idOficinaAsociado,
-      nombreOficinaAsociado: asesoria.oficinaAsociado,
+      idOficinaAsociado: asesoria.asociado.idOficina,
+      nombreOficinaAsociado: asesoria.asociado.oficina,
       idAsesoria: asesoria.idAsesoria,
       tipoDocumento: TipoDocumentoDescripcion[
-        asesoria.idTipoDocumento.toString() as TipoDocumento
+        asesoria.asociado.idTipoDocumento.toString() as TipoDocumento
       ],
-      numeroDocumento: asesoria.documento,
+      numeroDocumento: asesoria.asociado.documento,
       nombreAsociado,
       estado: asesoria.estado,
-      relacion: asesoria.relacion,
-      idOficina: asesoria.idOficinaAsesoria,
-      nombreOficina: asesoria.oficinaAsesoria
+      relacion: asesoria.asociado.relacion,
+      idOficina: asesoria.idOficina,
+      nombreOficina: asesoria.oficina
     });
 
-    this.idTercero = asesoria.idTercero;
+    this.idTercero = asesoria.asociado.idTercero;
 
   }
 
@@ -966,6 +980,7 @@ export class AsesoriaComponent {
     const desembolso = (+negF.monto.value) - this.totalCuotaDed() - this.totalesSaldosVigentes().totalSaldoTotal;
 
     const asesoriaLog: AsesoriaLog = {
+      idProducto: negF.idProducto.value!,
       idLinea: negF.idLinea.value!,
       sistema: negF.sistema.value,
       periodoCapital: negF.periodoCapital.value,
@@ -983,7 +998,7 @@ export class AsesoriaComponent {
       puntos,
       valorPrestamo: formatoCOP(this.tabNegociacion().valorPrestamo),
       deducciones: formatoCOP(this.totalCuotaDed()),
-      otrosCobros: formatoCOP(0),
+      otrosCobros: formatoCOP(this.tabNegociacion().otrosCobros()),
       saldoACancelar: formatoCOP(this.totalesSaldosVigentes().totalSaldoTotal),
       desembolso: formatoCOP(desembolso),
       cuotaSinDeducibles: formatoCOP(this.tabNegociacion().totalCuota),

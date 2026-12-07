@@ -348,3 +348,57 @@ tr.tr-selected {
 .help-block-grey {
   font-size: 12px;
 }
+
+.angular-switch-xs {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  width: 30px;
+  height: 16px;
+  margin-bottom: 0;
+  margin-top: 0;
+  margin-right: 0;
+  cursor: pointer;
+}
+
+.angular-switch-xs input {
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.angular-switch-xs .slider {
+  position: absolute;
+  inset: 0;
+  background-color: #ffffff;
+  border: 1px solid #dfdfdf;
+  border-radius: 20px;
+  transition: background-color 0.25s ease, border-color 0.25s ease;
+}
+
+.angular-switch-xs .slider::before {
+  content: "";
+  position: absolute;
+  height: 14px;
+  width: 14px;
+  left: 0px;
+  top: 0px;
+  background-color: #ffffff;
+  border-radius: 50%;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+  transition: transform 0.25s ease;
+}
+
+.angular-switch-xs input:checked + .slider {
+  background-color: rgb(38, 144, 81);
+  border-color: rgb(38, 144, 81);
+}
+
+.angular-switch-xs input:checked + .slider::before {
+  transform: translateX(14px);
+}
+
+.angular-switch-xs input:disabled + .slider {
+  opacity: 0.5;
+  cursor: not-allowed;
+}

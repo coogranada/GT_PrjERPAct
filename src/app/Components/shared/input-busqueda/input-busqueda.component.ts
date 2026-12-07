@@ -78,11 +78,11 @@ export class InputBusquedaComponent {
   }
 
   onCodigoInput() {
-    this.descripcionControl().setValue('', { emitEvent: false });
+    this.descripcionControl().setValue('');
   }
 
   onDescripcionInput() {
-    this.codigoControl().setValue(null, { emitEvent: false });
+    this.codigoControl().setValue(null);
   }
 
   buscarPorCodigo(): void {
@@ -146,8 +146,8 @@ export class InputBusquedaComponent {
   }
 
   mapearDatos(data: any) {
-    this.codigoControl().setValue(this.obtenerCodigo(data), { emitEvent: false });
-    this.descripcionControl().setValue(this.obtenerDescripcion(data), { emitEvent: false });
+    this.codigoControl().setValue(this.obtenerCodigo(data));
+    this.descripcionControl().setValue(this.obtenerDescripcion(data));
     this.selected.emit(data);
   }
 

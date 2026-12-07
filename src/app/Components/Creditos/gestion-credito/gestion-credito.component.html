@@ -82,34 +82,22 @@
     </div> -->
 </div>
 
-<div>
-    @switch(activeTab) {
-            @case ('inicio') {
-                <app-inicio />
-            }
-
-            @case ('asesoria') {
-                <app-asesoria />
-            }
-
-            @case ('radicacion') {
-                <app-radicacion />
-            }
-
-            @case ('aprobacion') {
-                <div class="panel">
-                    <h1>Aprobación</h1>
-                </div>
-            }
-
-            @case ('desembolso') {
-                <div class="panel">
-                    <h1>Desembolso</h1>
-                </div>
-            }
-
-            @default {
-                <p>No encontrado</p>
-            }
-        }
+<div [hidden]="activeTab !== 'asesoria'">
+    <app-asesoria />
 </div>
+
+<div [hidden]="activeTab !== 'radicacion'">
+    <app-radicacion />
+</div>
+
+@switch (activeTab) {
+    @case ('inicio') {
+        <app-inicio />
+    }
+    @case ('aprobacion') {
+        <div class="panel"><h1>Aprobación</h1></div>
+    }
+    @case ('desembolso') {
+        <div class="panel"><h1>Desembolso</h1></div>
+    }
+}

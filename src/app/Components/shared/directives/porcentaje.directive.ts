@@ -80,7 +80,7 @@ export class PorcentajeDirective implements AfterViewInit {
       valor = partes[0] + '.' + partes[1];
     }
 
-    this.valorNumerico = valor === ''
+    this.valorNumerico = (valor === '' || valor === '.')
       ? null
       : Number(valor);
 
@@ -88,10 +88,7 @@ export class PorcentajeDirective implements AfterViewInit {
       emitEvent: false
     });
 
-    this.el.nativeElement.value =
-      this.valorNumerico !== null
-        ? this.valorNumerico
-        : '';
+    this.el.nativeElement.value = valor;
   }
 
   @HostListener('focus')

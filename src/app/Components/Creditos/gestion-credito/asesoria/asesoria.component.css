@@ -71,6 +71,10 @@
 
 /* HISTORIAL */
 
+.w-90 {
+    width: 90%;
+}
+
 .historial-container {
     display: flex;
     gap: 20px;
