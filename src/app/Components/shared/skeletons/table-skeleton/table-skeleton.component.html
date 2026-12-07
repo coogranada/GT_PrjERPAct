@@ -1,0 +1,124 @@
+<div
+  class="table-skeleton"
+  role="status"
+  aria-live="polite"
+  aria-busy="true">
+
+  <span class="texto-lector-pantalla">
+    {{ mensajeCarga }}
+  </span>
+
+  <!-- CONTEXTO SUPERIOR OPCIONAL -->
+  <div
+    *ngIf="mostrarEncabezadoContexto"
+    class="skeleton-contexto">
+
+    <span class="skeleton-elemento skeleton-contexto-etiqueta"></span>
+    <span class="skeleton-elemento skeleton-contexto-cuenta"></span>
+    <span class="skeleton-elemento skeleton-contexto-linea"></span>
+    <span class="skeleton-elemento skeleton-contexto-valor"></span>
+  </div>
+
+  <!-- TABLAS -->
+  <div
+    class="skeleton-distribucion"
+    [class.skeleton-distribucion-doble]="cantidadTablas === 2"
+    [class.skeleton-distribucion-triple]="cantidadTablas === 3">
+
+    <ng-container
+      *ngFor="
+        let tabla of tablas;
+        let indiceTabla = index;
+        trackBy: identificarIndice
+      ">
+
+      <div class="skeleton-panel">
+        <div class="skeleton-titulo-panel">
+          <span class="skeleton-elemento skeleton-titulo"></span>
+          <span class="skeleton-elemento skeleton-contador"></span>
+        </div>
+
+        <div class="skeleton-contenedor-tabla">
+          <div
+            class="skeleton-fila skeleton-encabezado-tabla"
+            [style.grid-template-columns]="obtenerColumnasTabla()">
+
+            <span
+              *ngFor="
+                let columna of columnas;
+                let indiceColumna = index;
+                trackBy: identificarIndice
+              "
+              class="skeleton-elemento skeleton-celda-encabezado"
+              [class.skeleton-celda-corta]="esCeldaCorta(indiceColumna)">
+            </span>
+          </div>
+
+          <div
+            *ngFor="
+              let fila of filas;
+              trackBy: identificarIndice
+            "
+            class="skeleton-fila"
+            [style.grid-template-columns]="obtenerColumnasTabla()">
+
+            <span
+              *ngFor="
+                let columna of columnas;
+                let indiceColumna = index;
+                trackBy: identificarIndice
+              "
+              class="skeleton-elemento skeleton-celda"
+              [class.skeleton-celda-corta]="esCeldaCorta(indiceColumna)">
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <!-- ACCIONES ENTRE LAS DOS PRIMERAS TABLAS -->
+      <div
+        *ngIf="
+          mostrarAccionesCentrales
+          && cantidadTablas > 1
+          && indiceTabla === 0
+        "
+        class="skeleton-acciones">
+
+        <span class="skeleton-elemento skeleton-boton"></span>
+        <span class="skeleton-elemento skeleton-boton"></span>
+        <span class="skeleton-elemento skeleton-boton"></span>
+      </div>
+    </ng-container>
+  </div>
+
+  <!-- RESUMEN OPCIONAL -->
+  <div
+    *ngIf="mostrarResumen"
+    class="skeleton-resumen">
+
+    <div
+      *ngFor="
+        let item of [1, 2, 3];
+        let indice = index;
+        trackBy: identificarIndice
+      "
+      class="skeleton-resumen-item">
+
+      <span class="skeleton-elemento skeleton-resumen-etiqueta"></span>
+      <span class="skeleton-elemento skeleton-resumen-valor"></span>
+    </div>
+  </div>
+
+  <!-- BARRA OPCIONAL -->
+  <div
+    *ngIf="mostrarBarraProgreso"
+    class="skeleton-progreso">
+
+    <div class="skeleton-progreso-encabezado">
+      <span class="skeleton-elemento skeleton-progreso-titulo"></span>
+      <span class="skeleton-elemento skeleton-progreso-porcentaje"></span>
+    </div>
+
+    <span class="skeleton-elemento skeleton-barra"></span>
+  </div>
+</div>

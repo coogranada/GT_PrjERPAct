@@ -1,0 +1,42 @@
+<div class="toggle-segmentado">
+  <span *ngIf="etiqueta" class="toggle-etiqueta">
+    {{ etiqueta }}
+  </span>
+
+  <button
+    type="button"
+    class="toggle-control"
+    [ngClass]="'toggle-' + tamano"
+    [class.toggle-derecha]="valor"
+    [class.toggle-izquierda]="!valor"
+    [disabled]="disabled"
+    [attr.aria-label]="obtenerAriaLabel()"
+    [attr.aria-pressed]="valor"
+    (click)="cambiarValor()">
+
+    <span class="toggle-opcion toggle-opcion-izquierda">
+      <span
+        class="toggle-indicador"
+        [ngClass]="'toggle-indicador-' + colorIzquierda">
+      </span>
+
+      {{ textoIzquierda }}
+    </span>
+
+    <span class="toggle-opcion toggle-opcion-derecha">
+      <span
+        class="toggle-indicador"
+        [ngClass]="'toggle-indicador-' + colorDerecha">
+      </span>
+
+      {{ textoDerecha }}
+    </span>
+
+    <span
+      class="toggle-selector"
+      [ngClass]="valor
+        ? 'toggle-selector-' + colorDerecha
+        : 'toggle-selector-' + colorIzquierda">
+    </span>
+  </button>
+</div>

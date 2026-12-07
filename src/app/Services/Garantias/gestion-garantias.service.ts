@@ -7,7 +7,9 @@ import {
     ConsultarCreditosGarantiasResponse,
     GarantiaDisponible,
     GarantiaAsignada,
-    CodeudorBasico
+    LiberarGarantiasRequest,
+    LiberarGarantiaRequest,
+    MatricularGarantiasRequest
 } from '../../Models/Garantias/gestion-garantias.model';
 
 @Injectable({
@@ -40,7 +42,6 @@ export class GestionGarantiasService {
 
     obtenerGarantiasDisponibles(
         idTercero: number,
-        idCuenta?: number
     ): Observable<GarantiaDisponible[]> {
 
         const url =
@@ -49,13 +50,6 @@ export class GestionGarantiasService {
         let params = new HttpParams()
             .set('idTercero', idTercero.toString());
 
-        // idCuenta es opcional en el endpoint.
-        if (idCuenta != null) {
-            params = params.set(
-                'idCuenta',
-                idCuenta.toString()
-            );
-        }
 
         return this.http.get<GarantiaDisponible[]>(
             url,
@@ -79,10 +73,27 @@ export class GestionGarantiasService {
         );
     }
 
-    getCodeudoresBasico( idCuenta: number ): Observable<CodeudorBasico[]> {
-        const url = `${this.environment.UrlCore}/api/GestionGarantias/obtenerCodeudoresBasico`;
-        const params = new HttpParams().set('idCuenta', idCuenta.toString());
-    
-        return this.http.get<CodeudorBasico[]>(url, { params });
+    matricularGarantias(request: MatricularGarantiasRequest): Observable<void> {
+      const url = `${this.urlBase}/matricularGarantias`;
+      return this.http.post<void>(url, request);
     }
+    
+    liberarGarantia(request: LiberarGarantiaRequest): Observable<void> {
+      const url = `${this.urlBase}/liberarGarantia`;
+      return this.http.post<void>(url, request);
+    }
+    
+    liberarGarantias(request: LiberarGarantiasRequest): Observable<void> {
+      const url = `${this.urlBase}/liberarGarantias`;
+      return this.http.post<void>(url, request);
+    }
+
+    existeAsociado(numeroDocumento: string): Observable<boolean> {
+      const url = `${this.urlBase}/existeAsociado`;
+      const params = new HttpParams().set('numeroDocumento', numeroDocumento.trim());
+      return this.http.get<boolean>(url,
+        { params }
+      );
+    }
+
 }

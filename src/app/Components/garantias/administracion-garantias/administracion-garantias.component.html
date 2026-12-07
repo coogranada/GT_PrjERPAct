@@ -1,0 +1,1000 @@
+<div class="administracion-garantias">
+  <div class="panel panel-default panel-principal">
+
+    <!-- ENCABEZADO -->
+    <div class="panel-heading encabezado-modulo">
+      <div>
+        <h5 class="titulo-modulo">Administración de garantías</h5>
+        <span class="subtitulo-modulo"> Consulta, propietarios, distribución de cobertura y relaciones </span>
+      </div>
+
+    </div>
+
+    <div class="panel-body">
+
+<!-- BÚSQUEDA -->
+<div class="seccion-busqueda">
+  <div class="barra-busqueda">
+
+    <div class="bloque-documento">
+      <label class="textNegrilla" for="codigoGarantia">Garantía</label>
+
+      <div class="control-busqueda-documento">
+        <input
+          id="codigoGarantia"
+          name="codigoGarantia"
+          type="text"
+          class="form-control input-documento"
+          [(ngModel)]="codigoGarantia"
+          [disabled]="cargando"
+          placeholder="Ingrese matrícula, placa o número de título"
+          autocomplete="off"
+          (input)="normalizarCodigoGarantia()"
+          (keyup.enter)="consultarGarantia()">
+
+        <button
+          type="button"
+          class="btn Gt-btn-verde btn-consultar-documento legitRipple"
+          [disabled]="cargando || !codigoGarantia.trim()"
+          data-tooltip="Consultar garantía"
+          aria-label="Consultar garantía"
+          (click)="consultarGarantia()">
+
+          <i *ngIf="!cargando" class="icon-search4"></i>
+          <i *ngIf="cargando" class="icon-spinner2 spinner"></i>
+        </button>
+      </div>
+    </div>
+
+    <div class="bloque-limpiar">
+      <button
+        type="button"
+        class="btn Gt-btn-morado btn-limpiar legitRipple"
+        [disabled]="cargando"
+        data-tooltip="Limpiar consulta"
+        aria-label="Limpiar consulta"
+        (click)="limpiar()">
+        <i class="icon-eraser2"></i>
+      </button>
+    </div>
+  </div>
+
+  <div
+    *ngIf="mensaje"
+    class="alert alert-info mensaje-general"
+    role="alert">
+
+    {{ mensaje }}
+  </div>
+</div>
+
+      <!-- CARGA -->
+      <div
+        *ngIf="cargando"
+        class="estado-carga">
+
+        <i class="icon-spinner2 spinner"></i>
+        Consultando información de la garantía...
+      </div>
+
+      <!-- RESULTADO -->
+      <ng-container *ngIf="garantiaConsultada && !cargando">
+
+        <!-- INFORMACIÓN GENERAL -->
+        <section class="seccion-contenido">
+          <div class="titulo-seccion">
+            <span>Información general</span>
+
+            <span
+              class="estado-garantia"
+              [class.estado-vigente]="garantiaConsultada.estado === 'Vigente'">
+
+              {{ garantiaConsultada.estado }}
+            </span>
+          </div>
+
+          <div class="resumen-general">
+
+            <div class="dato-general">
+              <span class="dato-etiqueta">Garantía</span>
+
+              <strong class="dato-valor">
+                {{ garantiaConsultada.matricula }}
+              </strong>
+            </div>
+
+            <div class="dato-general">
+              <span class="dato-etiqueta">Tipo</span>
+
+              <strong class="dato-valor">
+                {{ obtenerTipoGarantia(garantiaConsultada.tipo) }}
+              </strong>
+            </div>
+
+            <div class="dato-general">
+              <span class="dato-etiqueta">Clase</span>
+
+              <strong class="dato-valor">
+                {{ garantiaConsultada.clase }}
+              </strong>
+            </div>
+
+            <div class="dato-general">
+              <span class="dato-etiqueta">Cobertura</span>
+
+              <strong class="dato-valor">
+                {{
+                  garantiaConsultada.cobertura
+                    | currency:'$':'symbol':'1.2-2'
+                }}
+              </strong>
+            </div>
+
+            <div class="dato-general">
+              <span class="dato-etiqueta">Fecha matrícula</span>
+
+              <strong class="dato-valor">
+                {{
+                  garantiaConsultada.fechaMatricula
+                    ? (garantiaConsultada.fechaMatricula | date:'yyyy/MM/dd')
+                    : '-'
+                }}
+              </strong>
+            </div>
+
+            <div class="dato-general">
+              <span class="dato-etiqueta">Último avalúo</span>
+
+              <strong class="dato-valor">
+                {{
+                  garantiaConsultada.fechaUltimoAvaluo
+                    ? (garantiaConsultada.fechaUltimoAvaluo | date:'yyyy/MM/dd')
+                    : '-'
+                }}
+              </strong>
+            </div>
+
+          </div>
+
+          <div class="descripcion-general">
+            <span class="dato-etiqueta">Descripción</span>
+
+            <strong>
+              {{ garantiaConsultada.descripcion }}
+            </strong>
+          </div>
+        </section>
+
+        <!-- NAVEGACIÓN INTERNA -->
+        <nav
+          class="navegacion-administracion"
+          aria-label="Operaciones de la garantía">
+
+          <button
+            type="button"
+            class="opcion-navegacion"
+            [class.opcion-activa]="esSeccionActiva('propietarios')"
+            (click)="cambiarSeccion('propietarios')">
+
+            <i class="icon-users4"></i>
+            Propietarios
+
+            <span class="contador-registros">
+              {{ propietarios.length }}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            class="opcion-navegacion"
+            [class.opcion-activa]="esSeccionActiva('distribucion')"
+            (click)="cambiarSeccion('distribucion')">
+
+            <i class="icon-pie-chart2"></i>
+            Distribución
+          </button>
+
+          <button
+            type="button"
+            class="opcion-navegacion"
+            [class.opcion-activa]="esSeccionActiva('relaciones')"
+            (click)="cambiarSeccion('relaciones')">
+
+            <i class="icon-link"></i>
+            Uso y relaciones
+
+            <span class="contador-registros">
+              {{ relaciones.length }}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            class="opcion-navegacion"
+            [class.opcion-activa]="esSeccionActiva('historial')"
+            (click)="cambiarSeccion('historial')">
+
+            <i class="icon-history"></i>
+            Historial
+          </button>
+
+        </nav>
+
+        <!-- PROPIETARIOS -->
+        <section
+          *ngIf="esSeccionActiva('propietarios')"
+          class="seccion-operacion">
+
+          <div class="cabecera-operacion">
+            <div>
+              <h6 class="titulo-operacion">
+                Propietarios de la garantía
+              </h6>
+
+              <span class="subtitulo-operacion">
+                Solo los propietarios registrados pueden utilizar cobertura.
+              </span>
+            </div>
+
+            <button
+              type="button"
+              class="btn Gt-btn-verde legitRipple"
+              (click)="abrirModalPropietario()">
+
+              <i class="icon-user-plus"></i>
+              Agregar propietario
+            </button>
+          </div>
+
+          <div
+            *ngIf="propietarios.length === 0"
+            class="alert alert-secondary mensaje-tabla">
+
+            La garantía no tiene propietarios registrados.
+          </div>
+
+          <div
+            *ngIf="propietarios.length > 0"
+            class="table-responsive panel panel-default tabla-contenedor">
+
+            <table class="table table-hover encabezado-fijo">
+              <thead>
+                <tr>
+                  <th>Documento</th>
+                  <th>Propietario</th>
+                  <th class="text-center">Estado</th>
+                  <th class="text-right">Participación</th>
+                  <th class="text-right">Valor autorizado</th>
+                  <th class="text-right">Valor utilizado</th>
+                  <th class="text-right">Disponible</th>
+                  <th class="text-center">Fecha ingreso</th>
+                  <th class="text-center">Acciones</th>
+                </tr>
+              </thead>
+
+              <tbody>
+                <tr
+                  *ngFor="let propietario of propietarios"
+                  class="fila-seleccionable"
+                  [class.tr-selected]="esPropietarioSeleccionado(propietario)"
+                  [class.fila-nueva]="propietario.nuevo"
+                  (click)="seleccionarPropietario(propietario)">
+
+                  <td>
+                    {{ propietario.numeroDocumento }}
+                  </td>
+
+                  <td>
+                    <strong>
+                      {{ propietario.nombreCompleto }}
+                    </strong>
+                  </td>
+
+                  <td class="text-center">
+                    <span
+                      class="estado-registro"
+                      [class.estado-activo]="propietario.estado === 'Activo'">
+
+                      {{ propietario.estado }}
+                    </span>
+                  </td>
+
+                  <td class="text-right">
+                    {{ propietario.porcentaje | number:'1.0-6' }} %
+                  </td>
+
+                  <td class="text-right">
+                    {{
+                      propietario.valorAutorizado
+                        | currency:'$':'symbol':'1.2-2'
+                    }}
+                  </td>
+
+                  <td class="text-right">
+                    {{
+                      propietario.valorUtilizado
+                        | currency:'$':'symbol':'1.2-2'
+                    }}
+                  </td>
+
+                  <td
+                    class="text-right"
+                    [class.valor-negativo]="propietario.valorDisponible < 0">
+
+                    {{
+                      propietario.valorDisponible
+                        | currency:'$':'symbol':'1.2-2'
+                    }}
+                  </td>
+
+                  <td class="text-center">
+                    {{
+                      propietario.fechaIngreso
+                        | date:'yyyy/MM/dd'
+                    }}
+                  </td>
+
+                  <td class="text-center">
+                    <button
+                      type="button"
+                      class="btn Gt-btn-morado btn-icon legitRipple"
+                      [disabled]="propietario.valorUtilizado > 0"
+                      [attr.data-tooltip]="
+                        propietario.valorUtilizado > 0
+                          ? 'El propietario tiene cobertura utilizada.'
+                          : 'Retirar propietario'
+                      "
+                      aria-label="Retirar propietario"
+                      (click)="retirarPropietario(propietario, $event)">
+
+                      <i class="icon-user-minus"></i>
+                    </button>
+                  </td>
+
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- DISTRIBUCIÓN -->
+        <section
+          *ngIf="esSeccionActiva('distribucion')"
+          class="seccion-operacion">
+
+          <div class="cabecera-operacion">
+            <div>
+              <h6 class="titulo-operacion">
+                Distribución de cobertura
+              </h6>
+
+              <span class="subtitulo-operacion">
+                Distribuya exactamente el 100 % entre uno o varios propietarios.
+              </span>
+            </div>
+
+            <button
+              type="button"
+              class="btn Gt-btn-morado legitRipple"
+              [disabled]="propietarios.length === 0"
+              (click)="dividirPartesIguales()">
+
+              <i class="icon-calculator"></i>
+              Dividir en partes iguales
+            </button>
+          </div>
+
+          <div
+            *ngIf="propietarios.length === 0"
+            class="alert alert-secondary mensaje-tabla">
+
+            La garantía no tiene propietarios para distribuir la cobertura.
+          </div>
+
+          <div
+            *ngIf="propietarios.length > 0"
+            class="table-responsive panel panel-default tabla-contenedor">
+
+            <table class="table table-hover encabezado-fijo tabla-distribucion">
+              <thead>
+                <tr>
+                  <th>Documento</th>
+                  <th>Propietario</th>
+                  <th class="text-right">Valor utilizado</th>
+                  <th class="text-right">Porcentaje</th>
+                  <th class="text-right">Valor autorizado</th>
+                  <th class="text-right">Disponible</th>
+                  <th class="text-center">Asignación</th>
+                </tr>
+              </thead>
+
+              <tbody>
+                <tr
+                  *ngFor="let propietario of propietarios"
+                  [class.fila-distribucion-activa]="propietario.porcentaje > 0">
+
+                  <td>
+                    {{ propietario.numeroDocumento }}
+                  </td>
+
+                  <td>
+                    <strong>
+                      {{ propietario.nombreCompleto }}
+                    </strong>
+                  </td>
+
+                  <td class="text-right">
+                    {{
+                      propietario.valorUtilizado
+                        | currency:'$':'symbol':'1.2-2'
+                    }}
+                  </td>
+
+                  <td>
+                    <div class="control-porcentaje">
+                      <input
+                        type="number"
+                        class="form-control text-right"
+                        [(ngModel)]="propietario.porcentaje"
+                        min="0"
+                        max="100"
+                        step="0.000001"
+                        (input)="actualizarPorcentaje(propietario)"
+                        (change)="actualizarPorcentaje(propietario)">
+
+                      <span>%</span>
+                    </div>
+                  </td>
+
+                  <td class="text-right">
+                    {{
+                      propietario.valorAutorizado
+                        | currency:'$':'symbol':'1.2-2'
+                    }}
+                  </td>
+
+                  <td
+                    class="text-right"
+                    [class.valor-negativo]="propietario.valorDisponible < 0">
+
+                    {{
+                      propietario.valorDisponible
+                        | currency:'$':'symbol':'1.2-2'
+                    }}
+                  </td>
+
+                  <td class="text-center">
+                    <button
+                      type="button"
+                      class="btn btn-asignar-total legitRipple"
+                      [class.asignacion-total-activa]="propietario.porcentaje === 100"
+                      [disabled]="propietario.porcentaje === 100"
+                      data-tooltip="Asignar toda la cobertura"
+                      aria-label="Asignar toda la cobertura"
+                      (click)="asignarCienPorCiento(propietario)">
+
+                      <i class="icon-checkmark3"></i>
+
+                      {{
+                        propietario.porcentaje === 100
+                          ? 'Asignado 100 %'
+                          : 'Asignar 100 %'
+                      }}
+                    </button>
+                  </td>
+
+                </tr>
+              </tbody>
+
+              <tfoot>
+                <tr>
+                  <th colspan="3">
+                    Totales
+                  </th>
+
+                  <th class="text-right">
+                    {{ totalPorcentaje | number:'1.0-6' }} %
+                  </th>
+
+                  <th class="text-right">
+                    {{
+                      totalAutorizado
+                        | currency:'$':'symbol':'1.2-2'
+                    }}
+                  </th>
+
+                  <th class="text-right">
+                    {{
+                      totalDisponible
+                        | currency:'$':'symbol':'1.2-2'
+                    }}
+                  </th>
+
+                  <th></th>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+
+          <div
+            *ngIf="!distribucionValida"
+            class="alert alert-warning alerta-validacion">
+
+            <i class="icon-warning22"></i>
+            {{ mensajeValidacionDistribucion }}
+          </div>
+
+          <div class="resumen-distribucion">
+
+            <div class="resumen-item">
+              <span class="resumen-etiqueta">
+                Cobertura total
+              </span>
+
+              <strong class="resumen-valor">
+                {{
+                  coberturaTotal
+                    | currency:'$':'symbol':'1.2-2'
+                }}
+              </strong>
+            </div>
+
+            <div class="resumen-separador"></div>
+
+            <div class="resumen-item">
+              <span class="resumen-etiqueta">
+                Total utilizado
+              </span>
+
+              <strong class="resumen-valor">
+                {{
+                  totalUtilizado
+                    | currency:'$':'symbol':'1.2-2'
+                }}
+              </strong>
+            </div>
+
+            <div class="resumen-separador"></div>
+
+            <div class="resumen-item">
+              <span class="resumen-etiqueta">
+                Total disponible
+              </span>
+
+              <strong
+                class="resumen-valor"
+                [class.valor-negativo]="totalDisponible < 0">
+
+                {{
+                  totalDisponible
+                    | currency:'$':'symbol':'1.2-2'
+                }}
+              </strong>
+            </div>
+
+            <div class="resumen-separador"></div>
+
+            <div class="resumen-item">
+              <span class="resumen-etiqueta">
+                Distribuido
+              </span>
+
+              <strong
+                class="resumen-valor"
+                [class.valor-valido]="porcentajeDistribuidoValido"
+                [class.valor-invalido]="!porcentajeDistribuidoValido">
+
+                {{ totalPorcentaje | number:'1.0-6' }} %
+              </strong>
+            </div>
+
+          </div>
+
+          <div class="bloque-disponibilidad">
+            <div class="encabezado-disponibilidad">
+              <span class="textNegrilla">
+                Disponibilidad de la garantía
+              </span>
+
+              <strong>
+                {{ porcentajeDisponibleGarantia | number:'1.0-0' }} %
+              </strong>
+            </div>
+
+            <div
+              class="barra-disponibilidad"
+              role="progressbar"
+              [attr.aria-valuenow]="porcentajeDisponibleGarantia"
+              aria-valuemin="0"
+              aria-valuemax="100">
+
+              <div
+                class="barra-disponibilidad-valor"
+                [ngClass]="claseDisponibilidad"
+                [style.width.%]="porcentajeDisponibleGarantia">
+
+                <span>
+                  {{
+                    porcentajeDisponibleGarantia
+                      | number:'1.0-0'
+                  }}
+                  % disponible
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <div class="acciones-finales">
+            <button
+              type="button"
+              class="btn btn-default legitRipple"
+              [disabled]="!hayCambios || guardando"
+              (click)="restaurarDistribucion()">
+
+              Restaurar
+            </button>
+
+            <button
+              type="button"
+              class="btn Gt-btn-verde legitRipple"
+              [disabled]="!hayCambios || !distribucionValida || guardando"
+              (click)="guardarDistribucion()">
+
+              <i
+                *ngIf="guardando"
+                class="icon-spinner2 spinner">
+              </i>
+
+              Guardar distribución
+            </button>
+          </div>
+        </section>
+
+        <!-- RELACIONES -->
+        <section
+          *ngIf="esSeccionActiva('relaciones')"
+          class="seccion-operacion">
+
+          <div class="cabecera-operacion">
+            <div>
+              <h6 class="titulo-operacion">
+                Uso y relaciones
+              </h6>
+
+              <span class="subtitulo-operacion">
+                Créditos actualmente respaldados por la garantía.
+              </span>
+            </div>
+          </div>
+
+          <div
+            *ngIf="relaciones.length === 0"
+            class="alert alert-secondary mensaje-tabla">
+
+            La garantía no tiene relaciones activas.
+          </div>
+
+          <div
+            *ngIf="relaciones.length > 0"
+            class="table-responsive panel panel-default tabla-contenedor">
+
+            <table class="table table-hover encabezado-fijo">
+              <thead>
+                <tr>
+                  <th>Cuenta</th>
+                  <th>Línea</th>
+                  <th>Estado</th>
+                  <th class="text-right">Saldo deuda</th>
+                  <th class="text-center">Fecha matrícula</th>
+                </tr>
+              </thead>
+
+              <tbody>
+                <tr *ngFor="let relacion of relaciones">
+
+                  <td class="cuenta">
+                    {{ relacion.cuenta }}
+                  </td>
+
+                  <td>
+                    {{ relacion.codigoNombreLinea }}
+                  </td>
+
+                  <td>
+                    {{ relacion.estado }}
+                  </td>
+
+                  <td class="text-right">
+                    {{
+                      relacion.saldoDeuda
+                        | currency:'$':'symbol':'1.2-2'
+                    }}
+                  </td>
+
+                  <td class="text-center">
+                    {{
+                      relacion.fechaMatricula
+                        | date:'yyyy/MM/dd'
+                    }}
+                  </td>
+
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- HISTORIAL -->
+        <section
+          *ngIf="esSeccionActiva('historial')"
+          class="seccion-operacion">
+
+          <div class="cabecera-operacion">
+            <div>
+              <h6 class="titulo-operacion">
+                Historial de cambios
+              </h6>
+
+              <span class="subtitulo-operacion">
+                Trazabilidad de propietarios, distribución y relaciones.
+              </span>
+            </div>
+          </div>
+
+          <div
+            *ngIf="historial.length === 0"
+            class="alert alert-secondary mensaje-tabla">
+
+            La garantía no tiene historial registrado.
+          </div>
+
+          <div
+            *ngIf="historial.length > 0"
+            class="table-responsive panel panel-default tabla-contenedor">
+
+            <table class="table table-hover encabezado-fijo">
+              <thead>
+                <tr>
+                  <th class="text-center">Fecha</th>
+                  <th>Usuario</th>
+                  <th>Operación</th>
+                  <th>Información anterior</th>
+                  <th>Información actual</th>
+                </tr>
+              </thead>
+
+              <tbody>
+                <tr *ngFor="let item of historial">
+
+                  <td class="text-center">
+                    {{
+                      item.fecha
+                        | date:'yyyy/MM/dd HH:mm'
+                    }}
+                  </td>
+
+                  <td>
+                    {{ item.usuario }}
+                  </td>
+
+                  <td>
+                    {{ item.operacion }}
+                  </td>
+
+                  <td>
+                    {{ item.detalleAnterior }}
+                  </td>
+
+                  <td>
+                    {{ item.detalleActual }}
+                  </td>
+
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+      </ng-container>
+
+  </div>
+</div>
+
+<!-- MODAL AGREGAR PROPIETARIO -->
+<div
+  id="agregarPropietarioGarantia"
+  class="modal fade"
+  data-backdrop="static"
+  data-keyboard="false">
+
+  <div class="modal-dialog modal-propietario">
+    <div class="modal-content">
+
+      <!-- ENCABEZADO DEL MODAL -->
+      <div class="modal-header bg-morado">
+        <button
+          type="button"
+          class="close"
+          aria-label="Cerrar"
+          (click)="cerrarModalPropietario()">
+
+          &times;
+        </button>
+
+        <h6 class="modal-title">
+          Agregar propietario
+        </h6>
+      </div>
+
+      <!-- CUERPO DEL MODAL -->
+      <div class="modal-body">
+
+        <div class="alert alert-info">
+          El tercero debe estar registrado como propietario de la garantía
+          y contar con un soporte válido.
+        </div>
+
+        <div class="form-group">
+          <label
+            class="textNegrilla"
+            for="documentoNuevoPropietario">
+
+            Número de documento
+          </label>
+
+          <div class="control-busqueda-propietario">
+            <input
+              id="documentoNuevoPropietario"
+              type="text"
+              class="form-control"
+              [(ngModel)]="documentoNuevoPropietario"
+              placeholder="Ingrese el documento"
+              autocomplete="off"
+              inputmode="numeric"
+              (input)="normalizarDocumentoPropietario()"
+              (keyup.enter)="buscarPropietario()">
+
+            <button
+              type="button"
+              class="btn Gt-btn-verde legitRipple"
+              [disabled]="buscandoPropietario || !documentoNuevoPropietario.trim()"
+              data-tooltip="Consultar tercero"
+              aria-label="Consultar tercero"
+              (click)="buscarPropietario()">
+
+              <i
+                *ngIf="!buscandoPropietario"
+                class="icon-search4">
+              </i>
+
+              <i
+                *ngIf="buscandoPropietario"
+                class="icon-spinner2 spinner">
+              </i>
+            </button>
+          </div>
+        </div>
+
+        <div
+          *ngIf="propietarioEncontrado"
+          class="propietario-encontrado">
+
+          <span>
+            Propietario consultado
+          </span>
+
+          <strong>
+            {{ propietarioEncontrado.numeroDocumento }}
+            -
+            {{ propietarioEncontrado.nombreCompleto }}
+          </strong>
+        </div>
+
+        <ng-container *ngIf="propietarioEncontrado">
+
+          <div class="form-group">
+            <label
+              class="textNegrilla"
+              for="tipoSoportePropietario">
+
+              Tipo de soporte
+            </label>
+
+            <select
+              id="tipoSoportePropietario"
+              class="form-control"
+              [(ngModel)]="tipoSoportePropietario">
+
+              <option value="">
+                -- Seleccione --
+              </option>
+
+              <option value="ESCRITURA">
+                Escritura
+              </option>
+
+              <option value="CERTIFICADO">
+                Certificado de tradición
+              </option>
+
+              <option value="CONTRATO">
+                Contrato
+              </option>
+
+              <option value="OTRO">
+                Otro documento
+              </option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label
+              class="textNegrilla"
+              for="numeroSoportePropietario">
+
+              Número del soporte
+            </label>
+
+            <input
+              id="numeroSoportePropietario"
+              type="text"
+              class="form-control"
+              [(ngModel)]="numeroSoportePropietario"
+              placeholder="Ingrese el número o referencia"
+              autocomplete="off">
+          </div>
+
+          <div class="form-group">
+            <label
+              class="textNegrilla"
+              for="observacionPropietario">
+
+              Observación
+            </label>
+
+            <textarea
+              id="observacionPropietario"
+              class="form-control"
+              [(ngModel)]="observacionPropietario"
+              rows="3"
+              maxlength="500"
+              placeholder="Información complementaria del registro">
+            </textarea>
+          </div>
+
+          <div class="alert alert-warning nota-distribucion">
+            El propietario será agregado inicialmente con participación del
+            <strong>0 %</strong>. Después deberá ajustar la distribución para
+            completar exactamente el 100 %.
+          </div>
+
+        </ng-container>
+      </div>
+
+      <!-- PIE DEL MODAL -->
+      <div class="modal-footer">
+        <button
+          type="button"
+          class="btn btn-default legitRipple"
+          (click)="cerrarModalPropietario()">
+
+          Cancelar
+        </button>
+
+        <button
+          type="button"
+          class="btn Gt-btn-verde legitRipple"
+          [disabled]="
+            !propietarioEncontrado ||
+            !tipoSoportePropietario ||
+            !numeroSoportePropietario.trim()
+          "
+          (click)="agregarPropietario()">
+
+          Agregar propietario
+        </button>
+      </div>
+
+    </div>
+  </div>
+</div>
