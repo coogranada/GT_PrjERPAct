@@ -10,9 +10,9 @@
                     </div>
                     <div class="col-xs-8">
                         <select class="form-control" id="select" formControlName="idOperacion">
-                            <option [ngValue]=2>Buscar</option>
-                            <option [ngValue]=1>Editar</option>
-                            <option [ngValue]=43>Nueva asesoria</option>
+                            @for (op of operacionesModulo; track op.ERP_tblOperacion.IdOperacion) {
+                            <option [ngValue]=op.ERP_tblOperacion.IdOperacion>{{ op.ERP_tblOperacion.Descripcion }}</option>
+                            }
                         </select>
                     </div>
                 </div>

@@ -4,6 +4,8 @@ import { CriterioBusquedaAsesoria } from "./gestion-credito-enum";
 import { CANALES_CONTACTO } from "./gestion-credito-constants";
 
 
+export type TabCredito = 'inicio' | 'asesoria' | 'radicacion' | 'aprobacion' | 'desembolso';
+
 export interface AsesoriaEncabezadoForm {
     idOperacion: FormControl<number | null>;
     idOficinaAsociado: FormControl<number | null>;
@@ -75,6 +77,11 @@ export interface LineaResponse {
 export interface TiposGarantiasResponse {
     idTipoGarantia: number;
     tipoGarantia: string;
+    idTransaccion: number | null;
+    tasa: number | null;
+    iva: number | null;
+    tope: number | null;
+    plazo: number | null;
 }
 
 export interface CombinacionResponse {
@@ -128,26 +135,6 @@ export interface BuscarAsesoriasResponseTabla {
     Linea: string;
 }
 
-// export interface ConsultarAsesoriaResponse {
-//     idAsesoria: number;
-//     idTercero: number;
-//     idOficinaAsociado: number;
-//     oficinaAsociado: string;
-//     idRelacion: number;
-//     relacion: string;
-//     idTipoDocumento: number;
-//     documento: string;
-//     primerNombre: string;
-//     segundoNombre: string;
-//     primerApellido: string;
-//     segundoApellido: string;
-//     idEstado: number;
-//     estado: string;
-//     fechaMatricula: string;
-//     idLinea: number;
-//     idOficinaAsesoria: number;
-//     oficinaAsesoria: string;
-// }
 
 export interface ConsultarAsesoriaResponse {
     idAsesoria: number;
@@ -216,7 +203,7 @@ export interface ConsultarNegociacionAsesoriaCreditoResponse {
     indicador: string;
     puntos: number;
     cuota: number;
-    tieneOtrosCobros: boolean;
+    incluyeUnionCoop: boolean;
 }
 
 export interface DeduciblesResponse {
@@ -319,7 +306,7 @@ export interface GuardarAsesoriaCreditoReq {
     idAsesor: number;
     idAsesorExterno: number;
     idTipoGarantia: number;
-    tieneOtrosCobros: boolean;
+    incluyeUnionCoop: boolean;
     calcularData: CalcularCreditoRequest;
     nuevaPersonaInfo?: PersonaParcial;
     saldosVigentesIdCuenta: number[];
@@ -367,8 +354,8 @@ export interface AsesoriaLog {
     cuotaConDeducibles: string; 
 
     asesor: string;
-    idAsesorExterno: number;
-    asesorExterno: string;
+    idAsesorExterno?: number;
+    asesorExterno?: string;
 
     canalesContacto: CanalesContactoType[],
     peso?: number;
@@ -392,7 +379,7 @@ export interface ActualizarAsesoriaCreditoReq {
     idOficina: number;
     idAsesor: number;
     idTipoGarantia: number;
-    tieneOtrosCobros: boolean;
+    incluyeUnionCoop: boolean;
     calcularData: CalcularCreditoRequest;
     saldosVigentesIdCuenta: number[];
     canalesContacto: number[];

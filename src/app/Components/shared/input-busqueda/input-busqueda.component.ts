@@ -21,53 +21,40 @@ export class InputBusquedaComponent {
   private notif = inject(ToastrService);
   private loading = inject(LoadingService);
 
-
   // Visuales
   label = input.required<string>();
   requerido = input<boolean>(false);
-
   colCodigo = input<number>(2);
   colDescripcion = input<number>(7);
   colBoton = input<number>(1);
 
   @ViewChild('modal')
   modal!: ElementRef;
-
   codigoInputRef = viewChild<ElementRef<HTMLInputElement>>('codigoInput');
 
-  //Peticiones
-  buscarPorCodigoObs = input.required<
-    (codigo: string) => Observable<any>
-  >();
+  // 1. Peticiones ahora son OPCIONALES
+  buscarPorCodigoObs = input<(codigo: string) => Observable<any[]>>();
+  buscarPorDescripcionObs = input<(texto: string) => Observable<any[]>>();
 
-  buscarPorDescripcionObs = input.required<
-    (texto: string) => Observable<any[]>
-  >();
+  // 2. Nuevo input para data local en memoria
+  data = input<any[] | null>(null);
 
   // Form controls
   codigoControl = input.required<FormControl>();
   descripcionControl = input.required<FormControl>();
 
-  // Modal
+  // Modal y Tabla
   titulo = input<string>('Búsqueda');
-
-  // Tabla
   items: any[] = [];
   columns = input<LookupColumn[]>([]);
-
-  // Estado botón
   disabled = input<boolean>(false);
 
-  // Eventos
+  // Eventos y Propiedades
   selected = output<any>();
-
-  //Acceso propiedades
   codigoField = input.required<string>();
   descripcionField = input.required<string>();
-
   mensajeNoEncontrado = input<string>(ERP_MESSAGES.REGISTRO_NO_ENCONTRADO);
   permitirBusquedaVacia = input<boolean>(false);
-
 
   private obtenerCodigo(item: any): any {
     return item?.[this.codigoField()];
@@ -87,62 +74,83 @@ export class InputBusquedaComponent {
 
   buscarPorCodigo(): void {
     const valor = this.codigoControl().value;
-    if (!valor) return;
+    if (valor === null || valor === undefined || valor === '') return;
+
+    const listaLocal = this.data();
+
+    // Si hay data local, filtramos en memoria sin llamar al backend
+    if (listaLocal) {
+      const filtrados = listaLocal.filter(
+        item => String(this.obtenerCodigo(item)).toLowerCase() === String(valor).trim().toLowerCase()
+      );
+      this.procesarResultados(filtrados);
+      return;
+    }
+
+    // Si no hay data local, usamos el Observable como siempre
+    const obsFn = this.buscarPorCodigoObs();
+    if (!obsFn) return;
 
     this.loading.show();
-    this.buscarPorCodigoObs()(valor).subscribe({
+    obsFn(valor).subscribe({
       next: results => {
         this.loading.hide();
-        if (results.length === 0) {
-          this.notif.warning(ERP_TOAST.WARNING, this.mensajeNoEncontrado(), ConfiguracionNotificacion.configRightTop);
-          return;
-        }
-
-        if (results.length === 1) {
-          const item = results[0];
-          this.mapearDatos(item);
-          return;
-        }
+        this.procesarResultados(results);
       },
-      error: err => {
-        this.loading.hide();
-      }
+      error: () => this.loading.hide()
     });
   }
 
   buscarPorDescripcion(): void {
-    const texto = String(
-      this.descripcionControl().value ?? ''
-    ).replace(/\s{2,}/g, ' ').trim();
+    const texto = String(this.descripcionControl().value ?? '')
+      .replace(/\s{2,}/g, ' ')
+      .trim();
 
     if (!this.permitirBusquedaVacia() && !texto) return;
 
+    const listaLocal = this.data();
+
+    // Si hay data local, buscamos coincidencias parciales en memoria
+    if (listaLocal) {
+      const filtrados = !texto
+        ? listaLocal
+        : listaLocal.filter(item =>
+            String(this.obtenerDescripcion(item) ?? '')
+              .toLowerCase()
+              .includes(texto.toLowerCase())
+          );
+      this.procesarResultados(filtrados);
+      return;
+    }
+
+    // Si no hay data local, usamos el Observable
+    const obsFn = this.buscarPorDescripcionObs();
+    if (!obsFn) return;
+
     this.loading.show();
-    this.buscarPorDescripcionObs()(texto).subscribe({
+    obsFn(texto).subscribe({
       next: results => {
         this.loading.hide();
-
-        if (results.length === 0) {
-          this.notif.warning(ERP_TOAST.WARNING, this.mensajeNoEncontrado(), ConfiguracionNotificacion.configRightTop);
-          return;
-        }
-
-        if (results.length === 1) {
-          const item = results[0];
-          this.mapearDatos(item);
-          return;
-        }
-
-        if (results.length > 1) {
-          this.items = results;
-          ($(this.modal.nativeElement) as any).modal('show');
-
-        }
+        this.procesarResultados(results);
       },
-      error: () => {
-        this.loading.hide();
-      }
+      error: () => this.loading.hide()
     });
+  }
+
+  // 3. Método centralizado para evitar duplicar lógica
+  private procesarResultados(results: any[]): void {
+    if (!results || results.length === 0) {
+      this.notif.warning(ERP_TOAST.WARNING, this.mensajeNoEncontrado(), ConfiguracionNotificacion.configRightTop);
+      return;
+    }
+
+    if (results.length === 1) {
+      this.mapearDatos(results[0]);
+      return;
+    }
+
+    this.items = results;
+    ($(this.modal.nativeElement) as any).modal('show');
   }
 
   mapearDatos(data: any) {
@@ -159,5 +167,4 @@ export class InputBusquedaComponent {
   obtenerValor(item: any, field: string): any {
     return item?.[field];
   }
-
 }

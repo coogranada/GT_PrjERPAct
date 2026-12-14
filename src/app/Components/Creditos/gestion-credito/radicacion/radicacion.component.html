@@ -2,14 +2,10 @@
     <form class="panel-body pl-40">
         <div class="row">
             <div class="col-sm-3 col-md-2 col-lg-1 align-items-center">
-                <!-- <br> -->
-                <!-- <label class="textNegrilla">Operación:</label>
-                <span class="grande"> *</span> -->
+
             </div>
             <div class="col-sm-7 col-md-9 col-lg-4">
-                <!-- <select class="form-control" id="select">
-                    <option value="">Buscar radicación</option>
-                </select> -->
+
             </div>
 
             <div class="col-lg-1"></div>
@@ -36,19 +32,11 @@
                     </label>
                 </div>
 
-                <!-- <div class="input-button">
-                    <input type="text" class="form-control">
-                    <button type="button" class="btn Gt-btn-verde btn-icon">
-                        <i class="icon-search4"></i>
-                    </button>
-                </div> -->
             </div>
         </div>
 
         <div class="row">
-            <!-- <br> -->
             <div class="col-sm-3 col-md-2 col-lg-1 align-items-center">
-                <!-- <br> -->
                 <label class="textNegrilla">Operación:</label>
                 <span class="grande"> *</span>
             </div>
@@ -58,7 +46,6 @@
                 </select>
             </div>
 
-            <!-- <div class="col-lg-1 col-lg-0-5"></div> -->
 
             <div class="col-lg-1"></div>
             <div class="col-lg-5">
@@ -73,42 +60,47 @@
 
     <div class="info-card-wrapper box-form">
         <div class="info-card custom-scroll">
+
+            @if(datosBasicos(); as info) {
             <div class="info-card-item">
                 <span class="info-card-item-title">Documento</span>
-                <span class="info-card-item-text truncate">C.C 10100448764101</span>
+                <span class="info-card-item-text truncate">{{ info.tipoDocumento }} {{ info.documento }}</span>
             </div>
 
             <div class="border"></div>
 
             <div class="info-card-item info-card-item--nombre">
                 <span class="info-card-item-title">Nombre</span>
-                <span class="info-card-item-text truncate">Luisa Fernanda Gómez Ramirez</span>
+                <span class="info-card-item-text truncate">{{ info.primerNombre }}</span>
             </div>
             <div class="border"></div>
             <div class="info-card-item">
                 <span class="info-card-item-title">Relación</span>
-                <span class="info-card-item-text truncate">Titular</span>
+                <span class="info-card-item-text truncate">{{ info.relacion }}</span>
             </div>
             <div class="border"></div>
             <div class="info-card-item">
                 <span class="info-card-item-title">Oficina radicado</span>
-                <span class="info-card-item-text truncate">Medellín Centro</span>
+                <span class="info-card-item-text truncate">{{ info.oficinaAsesoria }}</span>
             </div>
             <div class="border"></div>
             <div class="info-card-item">
                 <span class="info-card-item-title">Fecha radicación</span>
-                <span class="info-card-item-text truncate">2026/08/20</span>
+                <span class="info-card-item-text truncate">{{ info.fechaMatricula | date:'yyyy/MM/dd HH:mm:ss' }}</span>
             </div>
             <div class="border"></div>
             <div class="info-card-item">
                 <span class="info-card-item-title">Número radicado</span>
-                <span class="info-card-item-text truncate">2026-00481</span>
+                <span class="info-card-item-text truncate">{{ info.idAsesoria }}</span>
             </div>
             <div class="border"></div>
             <div class="info-card-item">
                 <span class="info-card-item-title">Estado</span>
-                <span class="info-card-item-text truncate bg-yellow">Pendiente</span>
+                <span class="info-card-item-text truncate bg-yellow">{{ info.estado }}</span>
             </div>
+            }
+
+
         </div>
     </div>
 </div>
@@ -140,7 +132,7 @@
 
                 @switch(activeTab) {
                 @case ('negociacion') {
-                    <!-- <app-tab-negociacion /> -->
+                <!-- <app-tab-negociacion /> -->
 
                 }
 
@@ -272,7 +264,7 @@
                 }
 
                 @case ('historial') {
-                    <div></div>
+                <div></div>
                 }
                 }
 

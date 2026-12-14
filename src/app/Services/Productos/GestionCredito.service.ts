@@ -6,6 +6,7 @@ import { HttpClient, HttpParams } from "@angular/common/http";
 import { ActualizarAsesoriaCreditoReq, BuscarAsesoriasResponse, CalcularCreditoRequest, CalcularCreditoResponse, CanalesContactoResponse, CombinacionResponse, ConsultarAsesoriaResponse, ConsultarNegociacionAsesoriaCreditoResponse, DeduciblesResponse, GuardarAsesoriaCreditoReq, LineaResponse, LogGestionCreditoResponseDto, ProductoCredito, SaldosVigentesResponse, TiposGarantiasResponse } from "../../Models/Creditos/GestionCredito/gestion-credito.model";
 import { CriterioBusquedaAsesoria } from "../../Models/Creditos/GestionCredito/gestion-credito-enum";
 import { CRITERIOS_BUSQUEDA_ASESORIA } from "../../Models/Creditos/GestionCredito/gestion-credito-constants";
+import { ConsultaRadicadoDto } from "../../Models/Creditos/GestionCredito/radicacion.model";
 
 @Injectable({
     providedIn: 'root'
@@ -89,7 +90,7 @@ export class GestionCreditoService {
         return this.http.get<LineaResponse[]>(this.url, { params });
     }
 
-     buscarTiposGarantias(idTipoGarantia: number | null, tipoGarantia: string | null = null) {
+    buscarTiposGarantias(idTipoGarantia: number | null, tipoGarantia: string | null = null) {
         this.url = `${this.environment.UrlCore}/api/GestionCredito/buscarTiposGarantias`;
         let params = new HttpParams();
         if(idTipoGarantia) params = params.set('idTipoGarantia', idTipoGarantia);
@@ -131,5 +132,15 @@ export class GestionCreditoService {
     actualizarAsesoriaCredito(request: ActualizarAsesoriaCreditoReq) {
         this.url = `${this.environment.UrlCore}/api/GestionCredito/actualizarAsesoriaCredito`;
         return this.http.post<number>(this.url, request);
+    }
+
+    radicarAsesoria(idAsesoria: number) {
+        this.url = `${this.environment.UrlCore}/api/GestionCredito/radicarAsesoria`;
+        return this.http.post<number>(this.url, { idAsesoria });
+    }
+
+    consultarRadicado(idAsesoria: number) {
+        this.url = `${this.environment.UrlCore}/api/GestionCredito/consultarRadicado?idAsesoria=${idAsesoria}&rawError=true`;
+        return this.http.get<ConsultaRadicadoDto>(this.url);
     }
 }

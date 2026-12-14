@@ -1,4 +1,4 @@
-import { Component, computed, ElementRef, signal, viewChild, ViewChild } from '@angular/core';
+import { Component, computed, ElementRef, inject, signal, viewChild, ViewChild } from '@angular/core';
 import { ShareComponentModule } from '../../../../Modules/share-component.module';
 import { AbstractControl, FormBuilder, FormGroup, ReactiveFormsModule, ValidationErrors, ValidatorFn, Validators } from '@angular/forms';
 import { TabNegociacionComponent } from '../shared/tab-negociacion/tab-negociacion.component';
@@ -28,6 +28,8 @@ import { IdOperacion } from '../../../../Models/Generales/operacion.enums';
 import { AsesoriaTerminoService } from '../../../../Services/Productos/asesoriaTermino.service';
 import { OperacionesService } from '../../../../Services/Maestros/operaciones.service';
 import { GarantiaEnum } from '../../../../Models/Productos/cartera/gestion-credito.enum';
+import { CreditoFlujoService } from '../shared/CreditoFlujo.service';
+
 
 @Component({
   selector: 'app-asesoria',
@@ -39,7 +41,7 @@ import { GarantiaEnum } from '../../../../Models/Productos/cartera/gestion-credi
 export class AsesoriaComponent {
 
   // #region Injects
-
+  readonly flujo = inject(CreditoFlujoService);
 
   // #endregion
 
@@ -115,7 +117,7 @@ export class AsesoriaComponent {
 
 
   // #region Variables públicas
-  operacionesModulo = [];
+  operacionesModulo: any[] = [];
   edicionSaldosVigentes = false;
   buscarBtnDisabled = true;
   estadoInicialForm: any;
@@ -417,18 +419,16 @@ export class AsesoriaComponent {
         return of(asesoria);
       }),
       tap(asesoria => {
-
         this.deducibles.set(asesoria.deducibles);
         this.saldosVigentes.set(asesoria.saldosVigentes.map(s => ({ ...s, seleccionado: true })));
         this.radSaldosVigentesAsesoria = asesoria.saldosVigentes.map(s => s.lngRadicado);
         this.cargarAsesoriaEnFormulario(asesoria);
         this.cargarCanalesContacto(asesoria.asociado.canalesContacto);
         this.tabNegociacion().cargarNegociacionEnFormulario(asesoria.negociacion);
-        this.tabNegociacion().cargarGarantias(asesoria.asociado.idTercero).subscribe();
         this.changeTab('saldosVigentes');
         this.fechaCreacion = formatDate(asesoria.fechaMatricula, 'yyyy/MM/dd HH:mm:ss', 'en');
+        this.flujo.seleccionarAsesoria(asesoria.idAsesoria);
         
-        // this.negociacion = negociacion;
       }),
       catchError((err: HttpErrorResponse) => {
         if (err.status === 404) {
@@ -640,10 +640,16 @@ export class AsesoriaComponent {
         });
         this.idTercero = persona.lngTercero;
         if (this.idTercero) {
-          // this.loading.show();
-          // this.tabNegociacion().cargarGarantias(this.idTercero).subscribe(() => {
-          //   this.loading.hide();
-          // });
+          this.loading.show();
+          this.tabNegociacion().cargarGarantias(this.idTercero).subscribe({
+            next: () => {
+              this.loading.hide();
+            },
+            error: () => {
+              this.loading.hide();
+            }
+          });
+            
         }
 
         if (this.existeElAsociado && this.idTercero) {
@@ -977,7 +983,7 @@ export class AsesoriaComponent {
 
     const canalesContacto = this.obtenerCanalesSeleccionados().map(id => CANALES_CONTACTO[id as keyof typeof CANALES_CONTACTO]);
 
-    const desembolso = (+negF.monto.value) - this.totalCuotaDed() - this.totalesSaldosVigentes().totalSaldoTotal;
+    const desembolso = (+negF.monto.value) - this.totalCuotaDed() - this.totalesSaldosVigentes().totalSaldoTotal - this.tabNegociacion().otrosCobros();
 
     const asesoriaLog: AsesoriaLog = {
       idProducto: negF.idProducto.value!,
@@ -1004,13 +1010,15 @@ export class AsesoriaComponent {
       cuotaSinDeducibles: formatoCOP(this.tabNegociacion().totalCuota),
       cuotaConDeducibles: formatoCOP(this.tabNegociacion().totalCuota + this.totalCuotaDed()),
       asesor: negF.nombreAsesor.value,
-      idAsesorExterno: negF.idAsesorExterno.value!,
-      asesorExterno: negF.nombreAsesorExterno.value,
       canalesContacto
     }
 
     if (this.af.peso.value.trim()) asesoriaLog.peso = +this.af.peso.value;
     if (this.af.talla.value.trim()) asesoriaLog.talla = +this.af.talla.value;
+    if (negF.idAsesorExterno.value) {
+      asesoriaLog.idAsesorExterno = negF.idAsesorExterno.value;
+      asesoriaLog.asesorExterno = negF.nombreAsesorExterno.value;
+    }
 
     return asesoriaLog;
   }
