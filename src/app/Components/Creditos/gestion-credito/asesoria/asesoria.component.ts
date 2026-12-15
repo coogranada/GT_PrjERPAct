@@ -239,15 +239,23 @@ export class AsesoriaComponent {
           if (this.esOficinaAdministracion()) {
             idOperacionCtrl.setValue(this.ultimaOperacionValida, { emitEvent: false });
             this.notif.warning(ERP_TOAST.WARNING, 'Oficina administración.', ConfiguracionNotificacion.configRightTop);
-            return
+            return;
           };
 
           if (!this.formEncabezado.controls.idAsesoria.value) {
             idOperacionCtrl.setValue(this.ultimaOperacionValida, { emitEvent: false });
             this.notif.warning(ERP_TOAST.WARNING, ERP_MESSAGES.ASESORIA_REQUERIDA, ConfiguracionNotificacion.configRightTop);
-            return
+            return;
           }
 
+          if(this.flujo.idRadicado() !== null) {
+            idOperacionCtrl.setValue(this.ultimaOperacionValida, { emitEvent: false });
+            this.notif.warning(ERP_TOAST.WARNING, "Ya se radicó la asesoría.", ConfiguracionNotificacion.configRightTop);
+            return;
+          }
+          this.formEncabezado.controls.criterioBusqueda.reset({ value: CriterioBusquedaAsesoria.PorAsesoria, disabled: true });
+          this.formEncabezado.controls.busqueda.reset({ value: '', disabled: true });
+          this.buscarBtnDisabled = true;
           this.ultimaAsesoriaBuscada = this.obtenerValoresLogAsesoria();
           const ctrls = this.tabNegociacion().negF;
 
@@ -936,6 +944,7 @@ export class AsesoriaComponent {
     this.idTercero = null;
     this.tabNegociacion().resetearFormularioNeg();
     this.tabNegociacion().ocultarSelects();
+    this.flujo.seleccionarAsesoria(null);
 
 
     //Deducibles
@@ -950,6 +959,10 @@ export class AsesoriaComponent {
     this.calificacionAnual = null;
 
     //Alertas
+
+    //Historial
+    this.dataHistorial = [];
+    this.fechaCreacion = null;
   }
 
   private limpiarInfoAsociado() {

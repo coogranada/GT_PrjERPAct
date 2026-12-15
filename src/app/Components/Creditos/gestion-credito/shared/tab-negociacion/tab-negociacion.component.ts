@@ -1023,6 +1023,7 @@ export class TabNegociacionComponent {
 
   public obtenerDataEditable(): string {
     const { puntos, indicador, ...rest } = this.formNegociacion.getRawValue();
+    this.asociadoForm().controls.canalesContacto.get
 
     const saldosSeleccionados = this.saldosVigentes()
       .filter(s => s.seleccionado)
@@ -1031,6 +1032,7 @@ export class TabNegociacionComponent {
 
     const dataActual = {
       form: rest,
+      canalesContacto: this.asociadoForm().controls.canalesContacto.getRawValue(),
       saldosVigentes: saldosSeleccionados,
       incluyeUnionCoop: this.incluyeUnionCoop()
     };

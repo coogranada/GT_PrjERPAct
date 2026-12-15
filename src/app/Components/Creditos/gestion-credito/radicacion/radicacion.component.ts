@@ -24,7 +24,6 @@ export class RadicacionComponent {
 
   // 3. Estado Reactivo y Formularios (Signals, Computed, Resources, Forms)
   activeTab = 'negociacion';
-  // En tu TabRadicacionComponent:
   readonly datosBasicos = computed(() => {
     const dto = this.negociacionResource.value();
     if (!dto) return null;
@@ -50,10 +49,8 @@ export class RadicacionComponent {
       }
 
       const datos = this.negociacionResource.value();
-
       if (datos) {
-        
-      
+        this.flujo.idRadicado.set(datos.idRadicado);
       }
     });
   }

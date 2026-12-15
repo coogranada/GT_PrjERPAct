@@ -45,7 +45,6 @@
 
 .signoResta {
     font-family: 'icomoon';
-    speak: none;
     font-style: normal;
     font-weight: normal;
     font-variant: normal;
@@ -63,12 +62,6 @@
 
 .signoResta::before {
     content: "\e081";
-    /* display: block;
-    position: absolute;
-    top: 50%;
-    transform: translateY(-50%);
-    right: -12px; */
-    /* color: red; */
 }
 
 .signoIgual::before {
@@ -321,9 +314,6 @@ tr.tr-selected {
     backface-visibility: hidden;
 }
 
-.flip-card-front {
-    
-}
 
 .flip-card-back {
     transform: rotateY(180deg);
