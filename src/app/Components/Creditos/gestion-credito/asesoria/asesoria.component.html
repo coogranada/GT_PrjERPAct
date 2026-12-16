@@ -13,6 +13,8 @@
                             @for (op of operacionesModulo; track op.ERP_tblOperacion.IdOperacion) {
                             <option [ngValue]=op.ERP_tblOperacion.IdOperacion>{{ op.ERP_tblOperacion.Descripcion }}</option>
                             }
+                            <option [ngValue]=76>Anular</option>
+
                         </select>
                     </div>
                 </div>

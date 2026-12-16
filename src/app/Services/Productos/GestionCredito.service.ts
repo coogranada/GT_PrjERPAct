@@ -143,4 +143,9 @@ export class GestionCreditoService {
         this.url = `${this.environment.UrlCore}/api/GestionCredito/consultarRadicado?idAsesoria=${idAsesoria}&rawError=true`;
         return this.http.get<ConsultaRadicadoDto>(this.url);
     }
+
+    anularAsesoria(idAsesoria: number) {
+        this.url = `${this.environment.UrlCore}/api/GestionCredito/anularAsesoria`;
+        return this.http.post<number>(this.url, { idAsesoria });
+    }
 }

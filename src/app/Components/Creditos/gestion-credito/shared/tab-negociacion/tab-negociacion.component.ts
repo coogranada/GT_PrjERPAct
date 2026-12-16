@@ -281,7 +281,6 @@ export class TabNegociacionComponent {
   ];
   mensajeAsesorExtNoEncontrado = ERP_MESSAGES.ASESOR_EXT_NO_ENCONTRADO;
 
-  saldosVigentesAsesoria: SaldosVigentesResponse[] = [];
   ultimaDataAlEditar?: string;
   idTipoGarantia = toSignal(this.negF.idTipoGarantia.valueChanges, {
     initialValue: this.negF.idTipoGarantia.value
@@ -290,12 +289,12 @@ export class TabNegociacionComponent {
   idPeriodoInteresSignal = toSignal(this.negF.selectPeriodoInteres.valueChanges, {
     initialValue: this.negF.selectPeriodoInteres.value
   });
+  ultimoCalculo?: string;
   // #endregion
 
 
   // #region Variables privadas
   private destroy$ = new Subject<void>();
-  private ultimoCalculo?: string;
   private controlesAValidarCalculo: NombreControl[] = ['idProducto', 'producto', 'idLinea', 'selectSistema', 'selectPeriodoCapital', 'selectPeriodoInteres', 'selectFormaPago', 'monto', 'plazo', 'selectGarantia'];
   private monto = toSignal(
     this.negF.monto.valueChanges.pipe(
@@ -317,14 +316,15 @@ export class TabNegociacionComponent {
     private asesoriaTerminoServices: AsesoriaTerminoService,
     private garantiasService: GarantiasService,
     private loading: LoadingService
-  ) { }
+  ) {
+    effect(() => {
+    console.log('Cambió saldosVigentes:', this.saldosVigentes().map(s => s.seleccionado));
+  });
+   }
   // #endregion
 
 
   // #region Getters
-  // get periodoInteresMeses() {
-  //   return PERIODOS_MESES[this.negF.selectPeriodoInteres.value as keyof typeof PERIODOS_MESES];
-  // }
 
   get detalleGarantiasVisible() {
     const idGarantia = this.negF.idGarantia.value ?? this.negF.selectGarantia.value;
@@ -354,6 +354,8 @@ export class TabNegociacionComponent {
   get idOperacion() {
     return this.formEncabezado().controls.idOperacion.value;
   }
+
+  // get 
 
 
   // #endregion
@@ -468,7 +470,7 @@ export class TabNegociacionComponent {
       .pipe(takeUntil(this.destroy$))
       .subscribe(idFormaPago => {
         if (idFormaPago == null) return;
-        this.negF.selectGarantia.enable();
+        this.negF.selectGarantia.enable({ emitEvent: false });
         this.actualizarGarantiasValidas(idFormaPago);
         this.actualizarLimitesPlazos();
         this.actualizarLimitesMonto();
@@ -563,7 +565,7 @@ export class TabNegociacionComponent {
       idPeriodoInteres: neg.idPeriodoInteres,
       monto: neg.monto + '',
       plazo: neg.plazo + '',
-      periodoGracia: (neg.diasGracia / 30) + '',
+      periodoGracia: neg.diasGracia ? String(neg.diasGracia / 30) : '',
       idGarantia: neg.idGarantia,
       garantia: neg.garantia,
       idTipoGarantia: neg.idTipoGarantia,
@@ -580,7 +582,7 @@ export class TabNegociacionComponent {
     });
 
     this.valorPrestamo = neg.monto;
-    this.totalCuota = neg.cuota + this.totalDeducibles();
+    this.totalCuota = neg.cuota;
     this.incluyeUnionCoop.set(neg.incluyeUnionCoop);
 
   }
@@ -975,7 +977,7 @@ export class TabNegociacionComponent {
       return;
     }
 
-    const dataActual = this.obtenerDataEditable();
+    const dataActual = this.obtenerDataEditable();    
     if (this.ultimaDataAlEditar === dataActual) {
       this.notif.warning(ERP_TOAST.WARNING, 'No se han realizado cambios para actualizar.', ConfiguracionNotificacion.configRightTop);
       return;
@@ -1023,16 +1025,14 @@ export class TabNegociacionComponent {
 
   public obtenerDataEditable(): string {
     const { puntos, indicador, ...rest } = this.formNegociacion.getRawValue();
-    this.asociadoForm().controls.canalesContacto.get
-
     const saldosSeleccionados = this.saldosVigentes()
       .filter(s => s.seleccionado)
       .map(s => s.lngRadicado)
-      .sort((a, b) => a - b);
+      .sort((a, b) => a - b);      
 
     const dataActual = {
       form: rest,
-      canalesContacto: this.asociadoForm().controls.canalesContacto.getRawValue(),
+      canalesContacto: this.obtenerCanalesSeleccionados().sort((a, b) => a - b),
       saldosVigentes: saldosSeleccionados,
       incluyeUnionCoop: this.incluyeUnionCoop()
     };
