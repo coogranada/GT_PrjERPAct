@@ -1,0 +1,35 @@
+<div class="col-md-12 col-lg-12 col-sm-12 panel panel-default">
+  <div class="panel-body">
+    <div class="tabbable">
+      <ul class="nav nav-tabs" role="tablist">
+
+        <ng-container *ngFor="let tab of tabs">
+          <li *ngIf="tab.visible !== false" class="nav-item" role="presentation" [class.active]="tabActivo === tab.id"
+            [class.disabled]="tab.disabled">
+
+            <a role="tab" [attr.aria-selected]="tabActivo === tab.id"
+              [attr.aria-disabled]="tab.disabled ? 'true' : null" [attr.tabindex]="tab.disabled ? -1 : 0"
+              (click)="seleccionarTab(tab)" (keydown.enter)="seleccionarTab(tab)"
+              (keydown.space)="$event.preventDefault(); seleccionarTab(tab)">
+
+              <i *ngIf="tab.icono" [class]="tab.icono" aria-hidden="true"></i>
+              {{ tab.titulo }}
+
+              <span *ngIf="tab.contador !== undefined" class="contador-tab">
+                {{ tab.contador }}
+              </span>
+
+            </a>
+          </li>
+        </ng-container>
+
+      </ul>
+
+      <!-- CONTENIDO PROYECTADO -->
+      <div class="tab-content">
+        <ng-content></ng-content>
+      </div>
+
+    </div>
+  </div>
+</div>

@@ -280,7 +280,19 @@ export class LogGestionCarteraComponent {
   }
 
   exportarExcel2() {
-    this.excelReportService.exportAsExcelFile(this.resultadoInforme, 'GestionCreditos');
+    const datosExcel = this.resultadoInforme.map(fila => {
+      const filaFormateada: any = {};
+    
+      Object.keys(fila).forEach(columna => {
+        filaFormateada[columna] = columna === 'JSON'
+          ? fila[columna]
+          : this.formatearValor(fila[columna], columna);
+      });
+    
+      return filaFormateada;
+    });
+  
+    this.excelReportService.exportAsExcelFile(datosExcel, 'GestionCreditos');
   }
 
   onScroll(event: Event) {

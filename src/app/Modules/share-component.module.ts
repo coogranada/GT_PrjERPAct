@@ -11,10 +11,13 @@ import { MonedaDirectivaDirective } from '../Components/shared/directives/moneda
 import { SoloNumeroDirective } from '../Components/shared/directives/solo-numero.directive';
 import { TableSkeletonComponent } from '../Components/shared/skeletons/table-skeleton/table-skeleton.component';
 import { ToggleSegmentadoComponent } from '../Components/shared/toggle-segmentado/toggle-segmentado.component';
+import { BarraProgresoComponent } from '../Components/shared/barra-progreso/barra-progreso.component';
+import { TabsComponent } from '../Components/shared/tabs/tabs.component';
+import { InfoCardComponent } from '../Components/shared/info-card/info-card.component';
 
 
 @NgModule({
-  declarations: [SolicitudesGestionesComponent, TablaVirtualComponent, LoadingComponent, MonedaDirectivaDirective, SoloNumeroDirective, TableSkeletonComponent, ToggleSegmentadoComponent],
+  declarations: [SolicitudesGestionesComponent, TablaVirtualComponent, LoadingComponent, MonedaDirectivaDirective, SoloNumeroDirective, TableSkeletonComponent, ToggleSegmentadoComponent, BarraProgresoComponent, TabsComponent, InfoCardComponent],
   imports: [
     CommonModule,
     FormsModule,
@@ -32,6 +35,9 @@ import { ToggleSegmentadoComponent } from '../Components/shared/toggle-segmentad
     SoloNumeroDirective,
     TableSkeletonComponent,
     ToggleSegmentadoComponent,
+    BarraProgresoComponent,
+    TabsComponent,
+    InfoCardComponent,
   ]
 })
 export class ShareComponentModule { }

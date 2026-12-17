@@ -18,6 +18,8 @@
     font-weight: 700;
 }
 
+/* CONTROL */
+
 .toggle-control {
     position: relative;
     display: grid;
@@ -35,6 +37,8 @@
     outline: none;
     transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
+
+/* TAMAÑO XS */
 
 .toggle-control.toggle-xs {
     width: 160px;
@@ -61,6 +65,8 @@
     border-radius: 10px;
 }
 
+/* TAMAÑO SM */
+
 .toggle-control.toggle-sm {
     width: 210px;
     height: 32px;
@@ -76,15 +82,21 @@
     height: 6px;
 }
 
+/* TAMAÑO MD */
+
 .toggle-control.toggle-md {
     width: 270px;
     height: 38px;
 }
 
+/* TAMAÑO LG */
+
 .toggle-control.toggle-lg {
     width: 330px;
     height: 44px;
 }
+
+/* ESTADOS */
 
 .toggle-control:hover:not(:disabled) {
     border-color: #b5b5b5;
@@ -100,6 +112,8 @@
     cursor: not-allowed;
     opacity: 0.65;
 }
+
+/* SELECTOR */
 
 .toggle-selector {
     position: absolute;
@@ -123,21 +137,17 @@
     transform: translateX(100%);
 }
 
+/* COLORES INSTITUCIONALES */
+
 .toggle-selector-verde {
-    background-color: rgb(38, 144, 81);
+    background-color: var(--color-verde-institucional);
 }
 
 .toggle-selector-morado {
-    background-color: rgb(133, 38, 98);
+    background-color: var(--wine-700);
 }
 
-.toggle-selector-azul {
-    background-color: #2196f3;
-}
-
-.toggle-selector-gris {
-    background-color: #6f6f6f;
-}
+/* OPCIONES */
 
 .toggle-opcion {
     position: relative;
@@ -166,6 +176,8 @@
     color: #666666;
 }
 
+/* INDICADORES */
+
 .toggle-indicador {
     display: inline-block;
     width: 8px;
@@ -176,19 +188,11 @@
 }
 
 .toggle-indicador-verde {
-    background-color: #3fc477;
+    background-color: var(--color-verde-institucional);
 }
 
 .toggle-indicador-morado {
-    background-color: #b74a91;
-}
-
-.toggle-indicador-azul {
-    background-color: #42a5f5;
-}
-
-.toggle-indicador-gris {
-    background-color: #8b8b8b;
+    background-color: var(--wine-500);
 }
 
 .toggle-izquierda .toggle-opcion-derecha .toggle-indicador,
@@ -196,6 +200,8 @@
     border-color: rgba(86, 86, 86, 0.35);
     box-shadow: none;
 }
+
+/* RESPONSIVE */
 
 @media (max-width: 600px) {
     :host {

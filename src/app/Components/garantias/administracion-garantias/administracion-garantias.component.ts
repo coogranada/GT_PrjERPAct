@@ -8,6 +8,8 @@ import {
   RelacionGarantiaCredito,
   SeccionAdministracion
 } from '../../../Models/Garantias/gestion-garantias.model';
+import { TabItem } from '../../../Models/shared/tabs.model';
+import { InfoCardItem } from '../../../Models/shared/info-card.model';
 
 @Component({
   selector: 'app-administracion-garantias',
@@ -241,19 +243,6 @@ export class AdministracionGarantiasComponent {
 
   normalizarCodigoGarantia(): void {
     this.codigoGarantia = this.codigoGarantia.toUpperCase().replace(/\s+/g, ' ').trimStart();
-  }
-
-  // ============================================================
-  // NAVEGACIÓN
-  // ============================================================
-
-  cambiarSeccion(seccion: SeccionAdministracion): void {
-    this.seccionActiva = seccion;
-    this.propietarioSeleccionado = null;
-  }
-
-  esSeccionActiva(seccion: SeccionAdministracion): boolean {
-    return this.seccionActiva === seccion;
   }
 
   // ============================================================
@@ -662,4 +651,103 @@ export class AdministracionGarantiasComponent {
   ): PropietarioGarantiaAdministracion[] {
     return JSON.parse(JSON.stringify(propietarios));
   }
+
+
+  // ============================================================
+  // NAVEGACIÓN
+  // ============================================================
+
+  esSeccionActiva(seccion: SeccionAdministracion): boolean {
+    return this.seccionActiva === seccion;
+  }
+
+  refrescarConsulta(): void {
+    if (this.cargando || !this.garantiaConsultada || !this.codigoGarantia.trim()) return;
+
+    this.consultarGarantia();
+  }
+
+  tabsAdministracion: TabItem[] = [
+    {
+      id: 'propietarios',
+      titulo: 'Propietarios',
+      icono: 'icon-users4'
+    },
+    {
+      id: 'distribucion',
+      titulo: 'Distribución',
+      icono: 'icon-pie-chart2'
+    },
+    {
+      id: 'relaciones',
+      titulo: 'Uso y relaciones',
+      icono: 'icon-link'
+    },
+    {
+      id: 'historial',
+      titulo: 'Historial',
+      icono: 'icon-history'
+    }
+  ];
+
+
+  seleccionarTabAdministracion(tabId: string | number): void {
+    this.cambiarSeccion(tabId as SeccionAdministracion);
+  }
+
+
+  cambiarSeccion(seccion: SeccionAdministracion): void {
+    this.seccionActiva = seccion;
+    this.propietarioSeleccionado = null;
+  }
+
+  get informacionGarantia(): InfoCardItem[] {
+  if (!this.garantiaConsultada) return [];
+
+  const garantia = this.garantiaConsultada;
+
+  return [
+    {
+      titulo: 'Garantía',
+      descripcion: garantia.matricula
+    },
+    {
+      titulo: 'Tipo',
+      descripcion: this.obtenerTipoGarantia(garantia.tipo)
+    },
+    {
+      titulo: 'Clase',
+      descripcion: garantia.clase
+    },
+    {
+      titulo: 'Cobertura',
+      descripcion: new Intl.NumberFormat('en-US', {
+        style: 'currency',
+        currency: 'USD'
+      }).format(garantia.cobertura)
+    },
+    {
+      titulo: 'Fecha matrícula',
+      descripcion: garantia.fechaMatricula
+        ? this.formatearFechaGarantia(garantia.fechaMatricula)
+        : '-'
+    },
+    {
+      titulo: 'Último avalúo',
+      descripcion: garantia.fechaUltimoAvaluo
+        ? this.formatearFechaGarantia(garantia.fechaUltimoAvaluo)
+        : '-'
+    }
+  ];
+}
+
+private formatearFechaGarantia(fecha: string): string {
+  const partes = fecha.substring(0, 10).split('-');
+
+  return partes.length === 3
+    ? partes[0] + '/' + partes[1] + '/' + partes[2]
+    : fecha;
+}
+
+
 }

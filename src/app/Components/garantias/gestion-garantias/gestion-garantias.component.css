@@ -1,131 +1,19 @@
-.gestion-garantias {
-  width: 100%;
-  padding: 0;
-  color: #565656;
-}
-
-/* ==============================================================
-   PANEL GENERAL
+ /* ==============================================================
+ PANELES
 ============================================================== */
 
-.panel-principal {
-  border: 1px solid #dddddd;
-  border-radius: 2px;
-  box-shadow: none;
-}
-
-.encabezado-modulo {
-  display: flex;
-  align-items: center;
-  min-height: 54px;
-  padding: 10px 15px;
-  background-color: #ffffff;
-  border-bottom: 1px solid #dddddd;
-}
-
-.titulo-modulo {
-  margin: 0;
-  color: #565656;
-  font-size: 16px;
-  font-weight: 700;
-}
-
-.subtitulo-modulo {
-  display: block;
-  margin-top: 3px;
-  color: #888888;
-  font-size: 12px;
-}
-
 .panel-seccion {
-  margin-top: 20px;
+    margin-top: 20px;
 }
 
 .encabezado-tabla {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
 }
 
 .encabezado-tabla .panel-title {
-  margin: 0;
-}
-
-/* ==============================================================
-   BÚSQUEDA
-============================================================== */
-
-.seccion-busqueda {
-  padding: 0;
-  background-color: #ffffff;
-}
-
-.fila-busqueda {
-  display: flex;
-  align-items: flex-start;
-  flex-wrap: wrap;
-}
-
-.fila-busqueda .form-group {
-  margin-bottom: 20px;
-}
-
-.grupo-botones-busqueda {
-    display: flex;
-    align-items: flex-start;
-    min-height: 0;
-    padding-top: 30px;
-}
-
-.botones-busqueda {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-
-.botones-busqueda .btn {
-  margin: 0;
-}
-
-.btn-refrescar i {
-  font-size: 18px;
-}
-
-.informacion-asociado {
-  margin-top: 0;
-}
-
-.informacion-asociado .form-group {
-  margin-bottom: 0;
-}
-
-.mensaje-general {
-  margin-top: 0;
-  margin-bottom: 15px;
-}
-
-/* ==============================================================
-   SECCIONES
-============================================================== */
-
-.seccion-contenido,
-.seccion-garantias {
-  margin-top: 20px;
-}
-
-.titulo-seccion,
-.titulo-tabla-garantias {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  min-height: 36px;
-  padding: 8px 12px;
-  color: #565656;
-  background-color: #f5f5f5;
-  border: 1px solid #dddddd;
-  border-bottom: 0;
-  font-size: 13px;
-  font-weight: 700;
+    margin: 0;
 }
 
 .contador-registros {
@@ -141,430 +29,242 @@
     line-height: 20px;
 }
 
+
 /* ==============================================================
-   TABLAS
+ BÚSQUEDA
+============================================================== */
+
+.grupo-botones-busqueda {
+    display: flex;
+    align-items: flex-start;
+    min-height: 0;
+    padding-top: 30px;
+}
+
+.informacion-asociado .form-group {
+    margin-bottom: 0;
+}
+
+
+/* ==============================================================
+ TABLAS
 ============================================================== */
 
 .table {
-  margin-bottom: 0;
-}
-
-.gestion-garantias .table > thead > tr > th {
-    color: #565656;
-    background-color: #ffffff;
-    border-bottom: 1px solid #dddddd;
-    font-size: 14px;
-    font-weight: bold !important;
-    vertical-align: middle;
-    white-space: nowrap;
+    margin-bottom: 0;
 }
 
 .table tbody tr {
-  min-height: 42px;
+    min-height: 42px;
 }
 
 .table tbody td {
-  padding: 9px 10px;
-  font-size: 12px;
-  vertical-align: middle;
+    padding: 9px 10px;
+    font-size: 12px;
+    vertical-align: middle;
 }
 
 .encabezado-fijo thead th {
-  position: sticky;
-  top: 0;
-  z-index: 3;
-  background-color: #ffffff;
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    background-color: #ffffff;
 }
 
 .scroll-creditos {
-  max-height: 230px;
-  overflow: auto;
-  border: 1px solid #dddddd;
+    max-height: 230px;
+    overflow: auto;
+    border: 1px solid #dddddd;
 }
 
 .scroll-garantias {
-  height: 340px;
-  max-height: 340px;
-  overflow: auto;
-  border: 1px solid #dddddd;
+    height: 340px;
+    max-height: 340px;
+    overflow: auto;
+    border: 1px solid #dddddd;
 }
 
 .fila-seleccionable {
-  cursor: pointer;
-  transition: background-color 0.15s ease, box-shadow 0.15s ease;
+    cursor: pointer;
+    transition: background-color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .fila-seleccionable:hover {
-  background-color: #f7f7f7;
+    background-color: #f7f7f7;
 }
 
 .table tbody tr.tr-selected,
 .table tbody tr.tr-selected:hover {
-  background-color: #e5e5e5 !important;
-  box-shadow: inset 4px 0 0 #8e2867;
+    background-color: #e5e5e5 !important;
+    box-shadow: inset 4px 0 0 #8e2867;
 }
 
 .columna-seleccion {
-  width: 105px;
-  text-align: center;
+    width: 105px;
+    text-align: center;
 }
 
 .cuenta {
-  white-space: nowrap;
+    white-space: nowrap;
 }
 
 .descripcion-garantia {
-  max-width: 220px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+    max-width: 220px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 .garantia-tooltip {
-  cursor: help;
-  border-bottom: 1px dotted #777777;
+    cursor: help;
+    border-bottom: 1px dotted #777777;
 }
 
+
 /* ==============================================================
-   CRÉDITO SELECCIONADO
+ CRÉDITO SELECCIONADO
 ============================================================== */
 
 .credito-actual {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 7px;
-  min-height: 40px;
-  padding: 9px 12px;
-  background-color: #fafafa;
-  border-bottom: 1px solid #dddddd;
-  font-size: 12px;
-}
-
-.credito-actual-etiqueta {
-  color: #777777;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 7px;
+    min-height: 40px;
+    padding: 9px 12px;
+    background-color: #fafafa;
+    border-bottom: 1px solid #dddddd;
+    font-size: 12px;
 }
 
 .separador {
-  color: #bbbbbb;
+    color: #bbbbbb;
 }
 
+
 /* ==============================================================
-   GARANTÍAS
+ GARANTÍAS
 ============================================================== */
 
 .distribucion-garantias {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 40px minmax(0, 1fr);
-  align-items: center;
-  gap: 14px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 40px minmax(0, 1fr);
+    align-items: center;
+    gap: 14px;
 }
 
 .panel-garantias {
-  min-width: 0;
-  margin-bottom: 0;
+    min-width: 0;
+    margin-bottom: 0;
 }
 
+
 /* ==============================================================
-   BOTONES CENTRALES
+ ACCIONES
 ============================================================== */
 
 .acciones-transferencia {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
 }
 
 .acciones-transferencia .btn {
-  margin: 0;
+    margin: 0;
 }
 
 .acciones-transferencia .btn:disabled {
-  cursor: not-allowed;
-  opacity: 0.45;
+    cursor: not-allowed;
+    opacity: 0.45;
 }
+
 
 /* ==============================================================
-   MENSAJES Y CARGA
+ MENSAJES Y CARGA
 ============================================================== */
 
-.estado-carga-garantias {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 90px;
-  margin-top: 18px;
-  color: #777777;
-  background-color: #fafafa;
-  border: 1px solid #dddddd;
-}
-
-.estado-carga-garantias i {
-  margin-right: 8px;
-}
-
 .mensaje-tabla {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  height: 340px;
-  margin: 0;
-  border-radius: 0;
-  text-align: center;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 340px;
+    margin: 0;
+    border-radius: 0;
+    text-align: center;
 }
 
 .spinner {
-  display: inline-block;
-  animation: girar 0.8s linear infinite;
+    display: inline-block;
+    animation: girar 0.8s linear infinite;
 }
 
 @keyframes girar {
-  to {
-    transform: rotate(360deg);
-  }
+    to {
+        transform: rotate(360deg);
+    }
 }
 
+
 /* ==============================================================
-   RESUMEN
+ RESUMEN
 ============================================================== */
 
 .resumen-garantias {
-  display: flex;
-  align-items: stretch;
-  justify-content: center;
-  max-width: 760px;
-  margin: 26px auto 18px;
-  padding: 15px 20px;
-  background-color: #ffffff;
-  border: 1px solid #dddddd;
-}
-
-.resumen-item {
-  display: flex;
-  flex: 1 1 0;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  min-width: 170px;
-  padding: 3px 18px;
-  text-align: center;
-}
-
-.resumen-etiqueta {
-  margin-bottom: 5px;
-  color: #666666;
-  font-size: 11px;
-  font-weight: 700;
-}
-
-.resumen-valor {
-  color: #444444;
-  font-size: 13px;
-}
-
-.resumen-separador {
-  width: 1px;
-  background-color: #dddddd;
+    display: flex;
+    align-items: stretch;
+    justify-content: center;
+    max-width: 760px;
+    margin: 26px auto 18px;
+    padding: 15px 20px;
+    background-color: #ffffff;
+    border: 1px solid #dddddd;
 }
 
 .valor-negativo {
-  color: #b71c1c !important;
-  font-weight: 700;
+    color: #b71c1c !important;
+    font-weight: 700;
 }
+
 
 /* ==============================================================
-   DISPONIBILIDAD
-============================================================== */
-
-.bloque-disponibilidad {
-  margin-top: 18px;
-}
-
-.encabezado-disponibilidad {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 6px;
-  font-size: 12px;
-}
-
-.encabezado-disponibilidad label {
-  margin-bottom: 0;
-}
-
-.barra-disponibilidad {
-  width: 100%;
-  height: 22px;
-  margin-bottom: 0;
-  overflow: hidden;
-  background-color: #eeeeee;
-  border: 1px solid #d5d5d5;
-  border-radius: 3px;
-}
-
-.barra-disponibilidad-valor {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  height: 100%;
-  min-width: 0;
-  color: #ffffff;
-  font-size: 10px;
-  font-weight: 700;
-  line-height: 20px;
-  white-space: nowrap;
-  transition: width 0.35s ease, background-color 0.35s ease;
-}
-
-.disponibilidad-verde {
-  background-color: #219653;
-}
-
-.disponibilidad-amarilla {
-  color: #222222;
-  background-color: #ffc107;
-}
-
-.disponibilidad-morada {
-  background-color: #8e2867;
-}
-
-/* ==============================================================
-   IDENTIFICACIÓN DE PROPIETARIOS
-============================================================== */
-
-.mensaje-codeudores {
-  margin: 0 0 12px;
-  padding: 8px 12px;
-  color: #666666;
-  background-color: #fafafa;
-  border: 1px solid #dddddd;
-  border-left: 4px solid #8e2867;
-  font-size: 11px;
-}
-
-.mensaje-codeudores i {
-  margin-right: 5px;
-  color: #8e2867;
-}
-
-tr.garantia-titular {
-  background-color: #ffffff;
-}
-
-tr.garantia-codeudor-1 {
-  background-color: #f5eaf2;
-}
-
-tr.garantia-codeudor-2 {
-  background-color: #eaf6ef;
-}
-
-tr.garantia-codeudor-3 {
-  background-color: #ebf3fa;
-}
-
-tr.garantia-codeudor-4 {
-  background-color: #fff7df;
-}
-
-tr.garantia-codeudor-5 {
-  background-color: #faecef;
-}
-
-tr.garantia-codeudor-1:hover,
-tr.garantia-codeudor-2:hover,
-tr.garantia-codeudor-3:hover,
-tr.garantia-codeudor-4:hover,
-tr.garantia-codeudor-5:hover {
-  filter: brightness(0.97);
-}
-
-.columna-propietario {
-  min-width: 155px;
-  cursor: help;
-}
-
-.tipo-propietario {
-  display: block;
-  color: #565656;
-  font-size: 11px;
-  font-weight: 700;
-}
-
-.nombre-propietario {
-  display: block;
-  max-width: 180px;
-  overflow: hidden;
-  color: #666666;
-  font-size: 10px;
-  line-height: 1.3;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.documento-propietario {
-  display: block;
-  color: #888888;
-  font-size: 10px;
-  line-height: 1.3;
-}
-
-/* ==============================================================
-   RESPONSIVE
+ RESPONSIVE
 ============================================================== */
 
 @media (max-width: 1199px) {
-  .distribucion-garantias {
-    grid-template-columns: minmax(0, 1fr);
-  }
+    .distribucion-garantias {
+        grid-template-columns: minmax(0, 1fr);
+    }
 
-  .acciones-transferencia {
-    flex-direction: row;
-    padding: 2px 0;
-  }
+    .acciones-transferencia {
+        flex-direction: row;
+        padding: 2px 0;
+    }
 
-  .acciones-transferencia .btn {
-    transform: rotate(90deg);
-  }
+    .acciones-transferencia .btn {
+        transform: rotate(90deg);
+    }
 
-  .scroll-garantias,
-  .mensaje-tabla {
-    height: 290px;
-    max-height: 290px;
-  }
+    .scroll-garantias,
+    .mensaje-tabla {
+        height: 290px;
+        max-height: 290px;
+    }
 }
 
 @media (max-width: 767px) {
-  .grupo-botones-busqueda {
-    min-height: auto;
-    margin-top: -10px;
-  }
+    .resumen-garantias {
+        flex-direction: column;
+        align-items: stretch;
+    }
 
-  .resumen-garantias {
-    flex-direction: column;
-    align-items: stretch;
-  }
+    .credito-actual {
+        align-items: flex-start;
+        flex-direction: column;
+    }
 
-  .resumen-item {
-    min-width: 0;
-    padding: 10px;
-  }
-
-  .resumen-separador {
-    width: 100%;
-    height: 1px;
-  }
-
-  .credito-actual {
-    align-items: flex-start;
-    flex-direction: column;
-  }
-
-  .credito-actual .separador {
-    display: none;
-  }
+    .credito-actual .separador {
+        display: none;
+    }
 }
-

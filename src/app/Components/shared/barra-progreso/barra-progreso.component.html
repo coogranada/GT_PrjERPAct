@@ -1,0 +1,25 @@
+<div class="bloque-disponibilidad">
+
+  <div class="encabezado-disponibilidad">
+    <label class="textNegrilla">{{ etiqueta }}</label>
+    <strong>{{ porcentajeNormalizado | number:'1.0-0' }}%</strong>
+  </div>
+
+  <div class="progress barra-disponibilidad"
+    role="progressbar"
+    [attr.aria-label]="etiqueta"
+    [attr.aria-valuenow]="porcentajeNormalizado"
+    aria-valuemin="0"
+    aria-valuemax="100">
+
+    <div class="progress-bar barra-disponibilidad-valor"
+      [ngClass]="'disponibilidad-' + color"
+      [style.width.%]="porcentajeNormalizado">
+
+      {{ porcentajeNormalizado | number:'1.0-0' }}% {{ textoProgreso }}
+
+    </div>
+
+  </div>
+
+</div>
