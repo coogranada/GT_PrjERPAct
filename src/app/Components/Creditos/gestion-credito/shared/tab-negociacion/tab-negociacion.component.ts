@@ -60,6 +60,7 @@ export class TabNegociacionComponent {
   asociadoForm = input.required<FormGroup<InfoAsociadoForm>>();
   deducibles = input.required<DeduciblesResponse[]>();
   saldosVigentes = input.required<SaldosVigentesResponse[]>();
+  saldosVigentesOriginalesRadicados = input.required<number[]>();
 
   // #endregion
 
@@ -316,11 +317,7 @@ export class TabNegociacionComponent {
     private asesoriaTerminoServices: AsesoriaTerminoService,
     private garantiasService: GarantiasService,
     private loading: LoadingService
-  ) {
-    effect(() => {
-    console.log('Cambió saldosVigentes:', this.saldosVigentes().map(s => s.seleccionado));
-  });
-   }
+  ) { }
   // #endregion
 
 
@@ -353,6 +350,16 @@ export class TabNegociacionComponent {
 
   get idOperacion() {
     return this.formEncabezado().controls.idOperacion.value;
+  }
+
+  get saldosVigentesCambio(): boolean {
+    const saldosActuales = this.saldosVigentes().filter(s => s.seleccionado)
+      .filter(s => s.seleccionado)
+      .map(s => s.lngRadicado)
+      .sort((a, b) => a - b);  
+    
+    const saldosOriginales = this.saldosVigentesOriginalesRadicados().sort((a, b) => a - b);
+    return JSON.stringify(saldosActuales) !== JSON.stringify(saldosOriginales);
   }
 
   // get 

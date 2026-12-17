@@ -154,6 +154,8 @@ export class AsesoriaComponent {
   asociadoFormSubmitted = false;
   dataHistorial: LogGestionCreditoResponseDto[] = [];
   fechaCreacion: string | null = null;
+  public radSaldosVigentesAsesoria: number[] = [];
+
   // #endregion
 
 
@@ -161,7 +163,6 @@ export class AsesoriaComponent {
   private destroy$ = new Subject<void>();
   private ultimaOperacionValida: IdOperacion | null = null;
   private ultimaAsesoriaBuscada: AsesoriaLog | null = null;
-  private radSaldosVigentesAsesoria: number[] = [];
   // private negociacion: ConsultarNegociacionAsesoriaCreditoResponse | null = null;
   // #endregion
 
@@ -251,11 +252,11 @@ export class AsesoriaComponent {
             return;
           }
 
-          if (this.flujo.idRadicado() !== null) {
-            idOperacionCtrl.setValue(this.ultimaOperacionValida, { emitEvent: false });
-            this.notif.warning(ERP_TOAST.WARNING, "Ya se radicó la asesoría.", ConfiguracionNotificacion.configRightTop);
-            return;
-          }
+          // if (this.flujo.idRadicado() !== null) {
+          //   idOperacionCtrl.setValue(this.ultimaOperacionValida, { emitEvent: false });
+          //   this.notif.warning(ERP_TOAST.WARNING, "No se puede editar, estado no válido.", ConfiguracionNotificacion.configRightTop);
+          //   return;
+          // }
 
           if (this.asesoriaBuscada?.idEstado !== +Estados.Activa) {
             idOperacionCtrl.setValue(this.ultimaOperacionValida, { emitEvent: false });

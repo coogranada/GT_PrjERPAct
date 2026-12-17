@@ -414,7 +414,7 @@
             }
 
             @else if(idOperacion == 1) {
-            <button class="btn Gt-btn-verde ml-10" [disabled]="!calculoVigente"
+            <button class="btn Gt-btn-verde ml-10" [disabled]="!calculoVigente && !saldosVigentesCambio"
                 (click)="onClickActualizar()">Actualizar</button>
             }
 

@@ -572,7 +572,7 @@
             <div class="tab-content">
 
                 <app-tab-negociacion [hidden]="activeTab !== 'negociacion'" [formEncabezado]="formEncabezado"
-                    [asociadoForm]="infoAsociadoForm" [saldosVigentes]="saldosVigentes()" [deducibles]="deducibles()"
+                    [asociadoForm]="infoAsociadoForm" [saldosVigentes]="saldosVigentes()" [saldosVigentesOriginalesRadicados]="radSaldosVigentesAsesoria" [deducibles]="deducibles()"
                     [idTercero]="idTercero" (deduciblesChange)="onDeduciblesChange($event)"
                     (asesoriaGuardada)="onAsesoriaGuardada($event)" />
 
@@ -834,7 +834,7 @@
                                     [class.tr-selected]="cal.lngIdCuenta === selectedRowAnalisis" class="cursor-p">
                                     <td class="text-center">{{ cal.strCuenta }}</td>
                                     <td>
-                                        <div class="align-right">{{ cal.curEfectivo | currency }}</div>
+                                        <div class="align-right">{{ cal.curInicial | currency }}</div>
                                     </td>
                                     <td>
                                         <div class="align-right">{{ cal.curCuota | currency }}</div>
