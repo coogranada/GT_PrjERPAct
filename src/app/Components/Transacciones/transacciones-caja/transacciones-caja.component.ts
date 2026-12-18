@@ -9,13 +9,14 @@ import { ValidadoraService } from '../../../Services/Transacciones/Validadora/Va
 import { DisponiblesService } from '../../../Services/Productos/disponible.service';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { LoginService } from '../../../Services/Login/login.service';
-import { lastValueFrom } from 'rxjs';
+import { firstValueFrom, lastValueFrom, retry } from 'rxjs';
 import { ShareComponentModule } from '../../../Modules/share-component.module';
 import { ModuleValidationService } from '../../../Services/Enviroment/moduleValidation.service';
 import { ChequeDTO, ChequeRetDTO } from '../../../Models/Transacciones/TransaccionesCaja/Cheque.model';
 import { StorageSecurity } from '../../../utils/storage-security.util';
 import { ERP_MESSAGES } from '../../../utils/constant';
 import { RecaptchaService } from '../../../Services/reCaptcha/reCaptcha.service';
+import { formatDate } from '@angular/common';
 
 const ColorPrimario = 'rgb(13,165,80)';
 const ColorSecundario = 'rgb(13,165,80,0.7)';
@@ -33,6 +34,9 @@ export class TransaccionesCajaComponent implements OnInit {
   public IdAutorizaReimprimir = 260
   public IdAutorizaMismoUsuario = 247
   public IdOficinaCentral = 3
+  public IdTransaTeso = 7
+  public IdTransaPreli = 6
+  public IdTransaCre = 0
 
   @ViewChild('ModalCondiciones', { static: true }) private ModalCondiciones!: ElementRef;
   @ViewChild('ModalOtrasTransacciones', { static: true }) private ModalOtrasTransacciones!: ElementRef;
@@ -62,12 +66,14 @@ export class TransaccionesCajaComponent implements OnInit {
   formTransaccion!: FormGroup;
   formCheque!: FormGroup;
   formChequeRet!: FormGroup;
+  formSarlaft!: FormGroup;
   formSustituir !: FormGroup;
   formCambCheInt !: FormGroup;
   formCambCheExt !: FormGroup;
   formCambEfeChe !: FormGroup;
   formPagoCupoTD !: FormGroup;
-
+  formAvanceRota !: FormGroup;
+  formCartera !: FormGroup;
 
 
   public UsuarioActual: string = "";
@@ -85,6 +91,7 @@ export class TransaccionesCajaComponent implements OnInit {
   public ListDocumentosBusqueda: any;
   public ListConveniosBusqueda: any;
   public ListOficinas: any[] = [];
+  public ListTipoDocumento: any[] = [];
   public ListRemesas: any[] = [];
   public ListBancos: any[] = [];
   public ListBancosPuc: any[] = [];
@@ -93,6 +100,12 @@ export class TransaccionesCajaComponent implements OnInit {
   public ListBancosFiltrados: any[] = [];
   public ListBancosPucFiltrados: any[] = [];
   public ListRegistroPagoCupoTD: any[] = [];
+  public ListDataSarlaft: any[] = [];
+  public ListTiposGMF: any[] = [];
+  public ListParamCupoRota: any[] = [];
+  public ListDataCupoRota: any[] = [];
+  public lstCalcularCuota: any[] = [];
+  public lstSimularPago: any[] = [];
   public ListCheques: ChequeDTO[] = [];
   public ListChequesRet: ChequeRetDTO[] = [];
   public ListChequesUltimo: ChequeDTO[] = [];
@@ -106,11 +119,13 @@ export class TransaccionesCajaComponent implements OnInit {
   public OtraTransaccionTerceroData: any = "";
 
 
+
   public base64Data: any;
 
   public TipoProductoSelected: number = 0;
   public TipoTransaccionSelected: number = 0;
   public IdCuentaSelected: number = 0;
+  public IdCupoRotaSelected: number = 0;
   public TerceroSelected: number = 0;
   public TotalSaldo: number = 0;
   public TotalEfectivo: number = 0;
@@ -123,6 +138,7 @@ export class TransaccionesCajaComponent implements OnInit {
   public OrigenSeleccionBN: number = 0;
   public IndicadorCodigo8: number = 0;
   public IndicadorCodigo6: number = 0;
+  public TopeOpeEfectivo: number = 0;
   public NaturalezaTransa: number | null = null;
   public TabPorDefecto: number | null = null;
   public ProductoSeleccionado: number | null = null;
@@ -170,6 +186,7 @@ export class TransaccionesCajaComponent implements OnInit {
   public isPdf: boolean = false;
   public isPrinterServiceUp: boolean = false;
   public loading2: boolean = false;
+  _datoCostasJudiciales = true;
 
 
   public tabsHabilitados: number[] = [];
@@ -185,10 +202,10 @@ export class TransaccionesCajaComponent implements OnInit {
 
   //#endregion
 
-  constructor(private fb: FormBuilder, private transaccionesCajaService: TransaccionesCajaService, private notif: AlertService, private router: Router, private loading: LoadingService, private validadoraService: ValidadoraService, private DisponiblesServices: DisponiblesService, private sanitizer: DomSanitizer, private loginService: LoginService, private moduleValidationService: ModuleValidationService,private recaptcha: RecaptchaService,) { }
+  constructor(private fb: FormBuilder, private transaccionesCajaService: TransaccionesCajaService, private notif: AlertService, private router: Router, private loading: LoadingService, private validadoraService: ValidadoraService, private DisponiblesServices: DisponiblesService, private sanitizer: DomSanitizer, private loginService: LoginService, private moduleValidationService: ModuleValidationService, private recaptcha: RecaptchaService,) { }
 
   //#region "Inicialización"
-  ngOnInit() {
+  async ngOnInit() {
     this.moduleValidationService.ValidatePermissionsModule(this.Modulo);
     const DataUser = StorageSecurity.getData();
     if (DataUser != null) {
@@ -205,11 +222,6 @@ export class TransaccionesCajaComponent implements OnInit {
       this.IdOficinaActual = 0;
       this.DocumentoUsActual = "";
     }
-
-    // this.validarEstadoTaquilla();
-    this.obtenerIndicadores();
-    this.VolverArriba();
-    this.vbleDocCuenta = false;
 
     this.formBusqueda = this.fb.group({
       documento: [''],
@@ -240,6 +252,18 @@ export class TransaccionesCajaComponent implements OnInit {
       numeroCheque: [null, Validators.required],
       valorCheque: [0, Validators.required],
       idBanco: [0],
+    });
+
+    this.formSarlaft = this.fb.group({
+      consecutivo: [{ value: null, disabled: true }],
+      numeroDocumento: ['', Validators.required],
+      idTipoDocumento: [null, Validators.required],
+      primerNombre: ['', Validators.required],
+      segundoNombre: [''],
+      primerApellido: ['', Validators.required],
+      segundoApellido: [''],
+      celular: [null, Validators.required],
+      direccion: ['', Validators.required],
     });
 
     this.formSustituir = this.fb.group({
@@ -278,13 +302,57 @@ export class TransaccionesCajaComponent implements OnInit {
       valorRediferir: [{ value: 0, disabled: true }],
       valorPagoTotal: [{ value: 0, disabled: true }],
       valorPagoMinimo: [{ value: 0, disabled: true }],
+      valorCuotaManejo: [{ value: 0, disabled: true }],
+      valorSaldoAhorroCM: [{ value: 0, disabled: true }],
       tipoPago: [{ value: '' }],
+    });
+
+    this.formAvanceRota = this.fb.group({
+      valorAvance: [{ value: 0, disabled: false }],
+      tipoGravamen: [{ value: 10, disabled: false }],
+      valorGravamen: [{ value: 0, disabled: true }],
+      valorDeducibles: [{ value: 0, disabled: true }],
+      idCupoRota: [{ value: 0, disabled: true }],
+      valorCupoDisp: [{ value: 0, disabled: true }],
+      interesVencido: [{ value: 0, disabled: true }],
+      interesMora: [{ value: 0, disabled: true }],
+      bloqueos: [{ value: 0, disabled: true }],
+      diasMaxMora: [{ value: 0, disabled: true }],
+      cuotasMoraOtr: [{ value: 0, disabled: true }],
+      idLinea: [{ value: 0, disabled: true }],
+      idProducto: [{ value: 0, disabled: true }],
+    });
+
+    this.formCartera = this.fb.group({
+      tipoAbono: [{ value: '0', disabled: false }],
+      cuotasPagar: [{ value: 0, disabled: false }],
+      valorPago: [{ value: 0, disabled: false }],
+      interesMora: [{ value: 0, disabled: true }],
+      diferidos: [{ value: 0, disabled: true }],
+      interesCorriente: [{ value: 0, disabled: true }],
+      capital: [{ value: 0, disabled: true }],
+      interesAnticipado: [{ value: 0, disabled: true }],
+      NumeroCuota: [1],
+      EfectivoSimularPago: [0],
+      fechaProximoPago: [null],
+      fechaCancelacion: [null]
     });
 
     $('#ModalCondiciones').on('hidden.bs.modal', function () {
       $('body').css('padding-right', '0');
       $('body').removeClass('modal-open');
     });
+
+    const acceso = await this.validarEstadoTaquilla();
+
+    if (!acceso) {
+      return;
+    }
+
+    this.obtenerIndicadores();
+    this.VolverArriba();
+    this.vbleDocCuenta = false;
+
 
     this.obtenerListaCatProductos();
     this.obtenerTransaccionxPerfil();
@@ -296,26 +364,31 @@ export class TransaccionesCajaComponent implements OnInit {
     this.obtenerBancos();
     this.obtenerCuentasBancos();
     this.obtenerCuentasBancosPuc();
-
+    this.obtenerParametrosCompania();
+    this.obtenerTiposGMF();
   }
 
-  validarEstadoTaquilla() {
-    this.transaccionesCajaService
-      .ValidarEstadoTaquilla(this.IdOficinaActual, this.IdUsuarioActual)
-      .subscribe({
-        next: (resultado: any) => {
-          this.loading.hide();
-          if (resultado?.TipoAlerta !== 'Correcto') {
-            this.notif.onWarning('Advertencia', resultado?.Mensaje);
-            this.router.navigate(['/']);
-          }
-        },
-        error: (err) => {
-          this.loading.hide();
-          console.error('Error:', err);
-          this.notif.onWarning('Error', 'Ocurrió un error en la petición');
-        }
-      });
+  private async validarEstadoTaquilla(): Promise<boolean> {
+    try {
+      const resultado = await firstValueFrom(
+        this.transaccionesCajaService.ValidarEstadoTaquilla(
+          this.IdOficinaActual,
+          this.IdUsuarioActual
+        )
+      );
+
+      if (resultado?.tipoAlerta !== 'Correcto') {
+        this.notif.onWarning('Advertencia', resultado?.mensaje);
+        this.router.navigate(['/']);
+        return false;
+      }
+
+      return true;
+    } catch {
+      this.notif.onWarning('Advertencia', 'No se pudo acceder al módulo, verifique la configuración de la caja y el cajero.');
+      this.router.navigate(['/']);
+      return false;
+    }
   }
 
   obtenerIndicadores() {
@@ -429,6 +502,36 @@ export class TransaccionesCajaComponent implements OnInit {
         }
       });
   }
+
+  obtenerParametrosCompania() {
+    this.transaccionesCajaService
+      .ObtenerParametrosCompania()
+      .subscribe({
+        next: (resultado: any) => {
+          this.TopeOpeEfectivo = resultado.curCtrLavEfe ?? 0;
+        },
+        error: (err) => {
+          this.loading.hide();
+          console.error('Error obtener parametros compañía: ', err);
+        }
+      });
+  }
+
+  obtenerTiposGMF() {
+    this.transaccionesCajaService
+      .ObtenerTiposGMF()
+      .subscribe({
+        next: (resultado: any) => {
+          this.ListTiposGMF = resultado;
+        },
+        error: (err) => {
+          this.loading.hide();
+          console.error('Error obtener parametros compañía: ', err);
+        }
+      });
+  }
+
+
   //#endregion
 
   //#region "Obtener información general"
@@ -493,6 +596,9 @@ export class TransaccionesCajaComponent implements OnInit {
           item.IdClase !== 3 &&
           item.IdClase !== this.IdOficinaActual
         );
+        this.ListTipoDocumento = respuesta.filter(item =>
+          item.IdTipo === 8000
+        );
       },
       error: (err) => {
         console.error('Error al cargar parámetros de informes:', err);
@@ -513,14 +619,41 @@ export class TransaccionesCajaComponent implements OnInit {
       (p: any) => p.CodProducto === codProductoSeleccionado
     );
 
-    this.HabilitaDetalle = productoSeleccionado?.HabilitaDetalle ?? false;
+    this.HabilitaDetalle = productoSeleccionado?.habilitaDetalle ?? false;
     //Limpiar la transacción
     this.formTransaccion.get('idTransaccion')?.reset('');
     this.ListTransaccionxPerfilFiltrado = [];
   }
 
+  limpiarTipoTransaccion() {
+    this.TipoTransaccionSelected = 0;
+    this.TipoTransaccionStrSelected = '';
+
+    this.tabsHabilitados = [];
+    this.TabPorDefecto = null;
+
+    this.HabilitaEfectivo = false;
+    this.HabilitaCheque = false;
+    this.NaturalezaTransa = null;
+    this.CodigoTransa = null;
+
+    this.ListOtrasTransaccionxPerfilFiltrado = [];
+    this.ListOtrasTransaccionxPerfilBase = [];
+
+    // Limpiar controles relacionados
+    this.limpiarFormulario(3) //Limpieza tabs
+    this.limpiarFormulario(2) //Limpieza solo valores transaccion
+    this.activarTransaTab();
+  }
+
   capturarTipoTransaccion(event: Event) {
     const selectElement = event.target as HTMLSelectElement;
+    if (selectElement.value.toString() == "0") {
+      this.limpiarTipoTransaccion();
+      return;
+    }
+
+
     this.TipoTransaccionSelected = Number(selectElement.value);
 
     if (this.CuentaSelected === undefined || this.CuentaSelected === "") {
@@ -535,17 +668,18 @@ export class TransaccionesCajaComponent implements OnInit {
     );
 
     const itemSeleccionadoA = this.ListTransaccionxPerfilFiltrado.find(
-      (x: any) => x.IdConfiguracion === this.TipoTransaccionSelected
+      (x: any) => x.idConfiguracion === this.TipoTransaccionSelected
     );
 
-    const tabString = this.ListTransaccionxPerfilFiltrado[0].TabHabilita;
+    //const tabString = this.ListTransaccionxPerfilFiltrado[0].tabHabilita;
+    const tabString = itemSeleccionado?.tabHabilita ?? itemSeleccionadoA?.tabHabilita;
 
     this.tabsHabilitados = JSON.parse(tabString);
     this.TabPorDefecto = this.tabsHabilitados[0];
 
-    if (itemSeleccionado?.TabHabilita) {
+    if (itemSeleccionado?.tabHabilita) {
       try {
-        this.tabsHabilitados = JSON.parse(itemSeleccionado.TabHabilita);
+        this.tabsHabilitados = JSON.parse(itemSeleccionado.tabHabilita);
         this.TabPorDefecto = this.tabsHabilitados.length > 0
           ? this.tabsHabilitados[0]
           : null;
@@ -556,10 +690,10 @@ export class TransaccionesCajaComponent implements OnInit {
       }
     }
 
-    this.HabilitaEfectivo = itemSeleccionadoA?.HabilitaEfectivo ?? false;
-    this.HabilitaCheque = itemSeleccionadoA?.HabilitaCheque ?? false;
-    this.NaturalezaTransa = itemSeleccionadoA?.Naturaleza ?? null;
-    this.CodigoTransa = itemSeleccionadoA?.Transaccion ?? null;
+    this.HabilitaEfectivo = itemSeleccionadoA?.habilitaEfectivo ?? false;
+    this.HabilitaCheque = itemSeleccionadoA?.habilitaCheque ?? false;
+    this.NaturalezaTransa = itemSeleccionadoA?.naturaleza ?? null;
+    this.CodigoTransa = itemSeleccionadoA?.transaccion ?? null;
 
     this.activarTab(this.TabPorDefecto);
 
@@ -575,13 +709,18 @@ export class TransaccionesCajaComponent implements OnInit {
     this.limpiarcamposOtraTransaDocNom(0); //Limpieza tab tesoreria
     this.limpiarcamposCheque(0); //Limpieza tab cheque consigna
     this.limpiarcamposChequeRet(0); //Limpieza tab cheque retira
+    this.limpiarcamposCupo(); //Limpieza tab cupo
   }
 
-  cargarOperacion(idTransaccion: number) {
+  async cargarOperacion(idTransaccion: number) {
     switch (idTransaccion) {
       case 5:
         this.obtenerPagoCuposTD();
         break;
+      case 6:
+        await this.obtenerParamLineasCupo();
+        this.obtenerDatosRotatorio();
+        break
     }
   }
 
@@ -797,7 +936,7 @@ export class TransaccionesCajaComponent implements OnInit {
       .subscribe({
         next: (response: any) => {
 
-          const result = Array.isArray(response?.Result) ? response.Result : [];
+          const result = Array.isArray(response?.result) ? response.result : [];
 
           //Productos Olivos
           if (this.TipoProductoSelected == 11) {
@@ -812,11 +951,11 @@ export class TransaccionesCajaComponent implements OnInit {
           //Productos Olivos
           if (this.TipoProductoSelected == 11) {
             this.ListProducto = result.map((contrato: any) => ({
-              strCuenta: contrato.Contrato,
-              DescripcionProducto: contrato.NombreProducto,
-              Efectivo: contrato.SaldoTotal,
-              DescripcionEstado: this.mapEstado(contrato.Estado),
-              DescripcionOperacion: 'Consignar',
+              strCuenta: contrato.contrato,
+              descripcionProducto: contrato.nombreProducto,
+              efectivo: contrato.saldoTotal,
+              descripcionEstado: this.mapEstado(contrato.estado),
+              descripcionOperacion: 'Consignar',
               intProducto: 11,
               raw: contrato
             }));
@@ -887,8 +1026,8 @@ export class TransaccionesCajaComponent implements OnInit {
             this.loading.hide();
             this.limpiarFormulario(0);
 
-            if (err?.TipoAlerta == 'Error') {
-              this.notif.onWarning('Advertencia', err?.Mensaje);
+            if (err?.tipoAlerta == 'Error') {
+              this.notif.onWarning('Advertencia', err?.mensaje);
             }
             console.log('Error:', err);
           }
@@ -911,11 +1050,11 @@ export class TransaccionesCajaComponent implements OnInit {
               this.notif.onWarning('Advertencia', 'No se encontró documento.')
               return;
             } else {
-              this.DocumentoSelected = response.Documento;
-              this.NombreSelected = response.Nombre;
-              this.TerceroSelected = response.IdTercero;
-              this.OficinaCliselected = response.IdOficina;
-              this.NombOficinaCliselected = response.NombreOficina;
+              this.DocumentoSelected = response.documento;
+              this.NombreSelected = response.nombre;
+              this.TerceroSelected = response.idTercero;
+              this.OficinaCliselected = response.idOficina;
+              this.NombOficinaCliselected = response.nombreOficina;
               console.log(response);
             }
           }, error: (err) => {
@@ -926,11 +1065,11 @@ export class TransaccionesCajaComponent implements OnInit {
     }
 
     if (i == 1) {
-      this.DocumentoSelected = datos.Documento;
-      this.NombreSelected = datos.Nombre;
-      this.TerceroSelected = datos.IdTercero;
-      this.OficinaCliselected = datos.IdOficina;
-      this.NombOficinaCliselected = datos.NombreOficina;
+      this.DocumentoSelected = datos.documento;
+      this.NombreSelected = datos.nombre;
+      this.TerceroSelected = datos.idTercero;
+      this.OficinaCliselected = datos.idOficina;
+      this.NombOficinaCliselected = datos.nombreOficina;
     }
 
   }
@@ -982,8 +1121,12 @@ export class TransaccionesCajaComponent implements OnInit {
 
   //#region "selección del producto"
   seleccionarProducto(i: any) {
+    this.limpiarFormulario(2); //Limpieza campos efectivo total
+    this.limpiarFormulario(3); //Limpieza tabs
+
+
     var productoSelectedC = i.intProducto;
-    var productoSelected = i.IdProducto;
+    var productoSelected = i.idProducto;
     if (productoSelectedC === null || productoSelectedC === undefined || productoSelectedC === 'undefined') {
       this.ProductoSeleccionado = productoSelected;
       productoSelected = productoSelected;
@@ -996,17 +1139,18 @@ export class TransaccionesCajaComponent implements OnInit {
     this.filtrarTransaccion(productoSelected);
 
     this.CuentaSelected = i.strCuenta;
-    this.ProductoSelected = i.DescripcionProducto;
-    this.OperacionPSelected = i.DescripcionOperacion;
-    this.ActivaMovtoSelected = i.ActivaMovimiento;
-    this.IdCuentaSelected = i.IdCuenta;
-    this.FechaRediferir = i?.FechaRediferir?.toString();
+    this.ProductoSelected = i.descripcionProducto;
+    this.OperacionPSelected = i.descripcionOperacion;
+    this.ActivaMovtoSelected = i.activaMovimiento;
+    this.IdCuentaSelected = i.idCuenta;
+    this.IdCupoRotaSelected = i?.lngCupo || null;
+    this.FechaRediferir = i?.fechaRediferir?.toString();
 
 
     //Cargue opciones para búsqueda por documento
     //Productos Olivos
     if (this.TipoProductoSelected === 11) {
-      this.ListCarteraConvenio = i.raw?.Saldos ?? [];
+      this.ListCarteraConvenio = i.raw?.saldos ?? [];
       this.ListCarteraConvenio = this.ListCarteraConvenio.map((x: any) => ({
         ...x,
         selected: false
@@ -1020,27 +1164,31 @@ export class TransaccionesCajaComponent implements OnInit {
   filtrarTransaccion(producto: number) {
     if (producto >= 100 && producto <= 199) {
       this.ListTransaccionxPerfilFiltrado = this.ListTransaccionxPerfil.filter(
-        (p: any) => p.CodigoProducto === 1
+        (p: any) => p.codigoProducto === 1
       );
     } else if (producto >= 200 && producto <= 299) {
       this.ListTransaccionxPerfilFiltrado = this.ListTransaccionxPerfil.filter(
-        (p: any) => p.CodigoProducto === 0
+        (p: any) => p.codigoProducto === 2
       );
     } else if (producto >= 300 && producto <= 399) {
       this.ListTransaccionxPerfilFiltrado = this.ListTransaccionxPerfil.filter(
-        (p: any) => p.CodigoProducto === 0
+        (p: any) => p.codigoProducto === 3
       );
     } else if (producto >= 400 && producto <= 499) {
       this.ListTransaccionxPerfilFiltrado = this.ListTransaccionxPerfil.filter(
-        (p: any) => p.CodigoProducto === 4
+        (p: any) => p.codigoProducto === 4
       );
     } else if (producto == 700) {
       this.ListTransaccionxPerfilFiltrado = this.ListTransaccionxPerfil.filter(
-        (p: any) => p.CodigoProducto === 13
+        (p: any) => p.codigoProducto === 13
       );
     } else if (producto == 11) {
       this.ListTransaccionxPerfilFiltrado = this.ListTransaccionxPerfil.filter(
-        (p: any) => p.CodigoProducto === 11
+        (p: any) => p.codigoProducto === 11
+      );
+    } else if (producto >= 1 && producto <= 6) {
+      this.ListTransaccionxPerfilFiltrado = this.ListTransaccionxPerfil.filter(
+        (p: any) => p.codigoProducto === 10
       );
     } else {
       console.log('Fuera de rango');
@@ -1090,13 +1238,16 @@ export class TransaccionesCajaComponent implements OnInit {
         this.limpiarFormCambCheInt();
         this.limpiarFormCambCheExt();
         this.limpiarFormCambEfeChe();
-
+        this.limpiarFormPagoCupo();
+        this.limpiarFormSarlaftAll();
+        this.limpiarFormAvanceRota();
         //arreglos
         this.ListProducto = [];
         this.ListCarteraConvenio = [];
         this.tabsHabilitados = [];
         this.ListAutorizados = [];
         this.ListTransaccionxPerfilFiltrado = [];
+        this.ListRegistroPagoCupoTD = [];
 
         //variables globales
         this.TotalSaldo = 0;
@@ -1108,6 +1259,7 @@ export class TransaccionesCajaComponent implements OnInit {
         this.TerceroSelected = 0;
         this.TipoTransaccionSelected = 0;
         this.IdCuentaSelected = 0;
+        this.IdCupoRotaSelected = 0;
         this.ProductoSeleccionado = 0;
         this.IdUsuarioAutoriza = 0;
         this.SelectAll = false;
@@ -1133,7 +1285,7 @@ export class TransaccionesCajaComponent implements OnInit {
         //tab Cheque
         this.limpiarcamposCheque(0);
         break;
-      case 1:
+      case 1: //limpieza parcial
         this.activarTransaTab();
 
         //formularios
@@ -1142,6 +1294,9 @@ export class TransaccionesCajaComponent implements OnInit {
         this.limpiarFormCambCheInt();
         this.limpiarFormCambCheExt();
         this.limpiarFormCambEfeChe();
+        this.limpiarFormPagoCupo();
+        this.limpiarFormSarlaftAll();
+        this.limpiarFormAvanceRota();
 
         //arreglos
         this.ListProducto = [];
@@ -1149,6 +1304,7 @@ export class TransaccionesCajaComponent implements OnInit {
         this.tabsHabilitados = [];
         this.ListAutorizados = [];
         this.ListTransaccionxPerfilFiltrado = [];
+        this.ListRegistroPagoCupoTD = [];
 
         //variables globales
         this.TotalSaldo = 0;
@@ -1159,6 +1315,7 @@ export class TransaccionesCajaComponent implements OnInit {
         this.TerceroSelected = 0;
         this.TipoTransaccionSelected = 0;
         this.IdCuentaSelected = 0;
+        this.IdCupoRotaSelected = 0;
         this.ProductoSeleccionado = 0;
         this.IdUsuarioAutoriza = 0;
         this.SelectAll = false;
@@ -1178,11 +1335,26 @@ export class TransaccionesCajaComponent implements OnInit {
         this.NaturalezaTransa = null;
         this.CodigoTransa = null;
         break;
-      case 2: //Limpiar solo valores transaccion
+      case 2: //Limpieza solo valores transaccion
         this.TotalSaldo = 0;
         this.TotalCheque = 0;
         this.TotalEfectivo = 0;
         break;
+      case 3: //Limpieza tabs
+        this.formTransaccion.get('idTransaccion')?.reset(''); //Limpieza operación
+        this.limpiarcamposOtraTransaDocNom(0); //Limpieza tab tesoreria
+        this.limpiarcamposCheque(0); //Limpieza tab cheque
+        this.limpiarcamposChequeRet(0);//Limpieza tab cheque retiros
+        this.limpiarcamposCupo();//Limpieza tab cupo
+        this.limpiarcamposConvenios();//Limpieza tab convenios
+
+        //arreglos
+        this.ListCarteraConvenio = [];
+        this.tabsHabilitados = [];
+        this.ListRegistroPagoCupoTD = [];
+
+        break;
+
     }
   }
 
@@ -1231,9 +1403,52 @@ export class TransaccionesCajaComponent implements OnInit {
       valorGMF: null
     });
   }
+
+  limpiarFormPagoCupo() {
+    this.formPagoCupoTD.patchValue({
+      corte: 1,
+      compra: 0,
+      valorRediferir: 0,
+      valorPagoTotal: 0,
+      valorPagoMinimo: 0,
+      valorCuotaManejo: 0,
+      valorSaldoAhorroCM: 0,
+      tipoPago: ''
+    });
+
+  }
+
+  limpiarFormAvanceRota() {
+    this.formAvanceRota.reset();
+  }
+
+  limpiarFormAvanceRotaParc() {
+    this.formAvanceRota.patchValue({
+      valorAvance: 0,
+      tipoGravamen: 10,
+      valorGravamen: 0,
+      valorDeducibles: 0
+    });
+  }
+
+  limpiarFormSarlaft() {
+    this.formSarlaft.patchValue({
+      primerNombre: null,
+      segundoNombre: null,
+      primerApellido: null,
+      segundoApellido: null,
+      idTipoDocumento: null,
+      celular: null,
+      direccion: null
+    });
+  }
+
+  limpiarFormSarlaftAll() {
+    this.formSarlaft.reset();
+  }
   //#endregion
 
-  //#region "Funciones especiales Olivos"
+  //#region "Tab Convenio"
   toggleAll() {
     this.ListCarteraConvenio.forEach((item: any) => {
       item.selected = this.SelectAll;
@@ -1263,6 +1478,10 @@ export class TransaccionesCajaComponent implements OnInit {
     return true;
   }
 
+  limpiarcamposConvenios() {
+    this.ListCarteraConvenio = [];
+  }
+
   //#endregion
 
   //#region "Funciones especiales Tesorería"
@@ -1272,10 +1491,10 @@ export class TransaccionesCajaComponent implements OnInit {
         next: (result: any) => {
 
           if (result) {
-            const Codigo = result.Codigo;
-            const Producto = result.Producto;
-            const Consecutivo = result.Consecutivo;
-            const Digito = result.Digito;
+            const Codigo = result.codigo;
+            const Producto = result.producto;
+            const Consecutivo = result.consecutivo;
+            const Digito = result.digito;
 
             this.formBusqueda.patchValue({
               cuenta1: Codigo,
@@ -1304,7 +1523,7 @@ export class TransaccionesCajaComponent implements OnInit {
   recalcularTotal() {
     this.TotalEfectivo = this.ListCarteraConvenio
       .filter((i: any) => i.selected)
-      .reduce((acc: any, i: any) => acc + i.Saldo, 0);
+      .reduce((acc: any, i: any) => acc + i.saldo, 0);
 
     this.SelectAll = this.ListCarteraConvenio.every((i: any) => i.selected);
     this.recalcularSaldoTotal();
@@ -1318,6 +1537,24 @@ export class TransaccionesCajaComponent implements OnInit {
     this.TotalSaldo = efectivo + cheque;
   }
 
+  habilitarSarlaft() {
+    const efectivo = this.toNumber(this.TotalEfectivo);
+
+    if (efectivo >= this.TopeOpeEfectivo) {
+      if (!this.tabsHabilitados.includes(4)) {
+        this.tabsHabilitados.push(4);
+      }
+      this.activarSarlaftTab();
+    } else {
+      if (this.tabsHabilitados.includes(4)) {
+        this.activarTransaTab();
+      }
+      this.tabsHabilitados = this.tabsHabilitados.filter(x => x !== 4);
+      this.limpiarFormSarlaftAll();
+    }
+
+  }
+
   private toNumber(valor: any): number {
     if (valor === null || valor === undefined) return 0;
     const limpio = String(valor).replace(/[^0-9.]/g, '');
@@ -1325,9 +1562,26 @@ export class TransaccionesCajaComponent implements OnInit {
   }
 
   habilitaCheque() {
-    if (this.TotalCheque > 0) {
-      this.tabsHabilitados.push(5);
+    const totalCheque = this.toNumber(this.TotalCheque);
+
+    if (totalCheque > 0) {
+      if (!this.tabsHabilitados.includes(5)) {
+        this.tabsHabilitados.push(5);
+      }
+
       this.activarChequesTab();
+    } else {
+      if (this.tabsHabilitados.includes(5)) {
+        this.activarTransaTab();
+      }
+
+      this.tabsHabilitados = this.tabsHabilitados.filter(x => x !== 5);
+
+      this.formCheque.reset();
+      this.formChequeRet.reset();
+      this.limpiarcamposCheque(0);
+      this.limpiarcamposChequeRet(0);
+
     }
   }
 
@@ -1674,8 +1928,14 @@ export class TransaccionesCajaComponent implements OnInit {
       if (!result.isConfirmed) {
         continuar = false;
 
-        if (data.Naturaleza == -1 && data.Cheque > 0) {
+        if (data.naturaleza == -1 && data.cheque > 0) {
           this.imprimirValidadoraRelCheque();
+        }
+
+        const impresion = data.impresionValidadoraSarlaft;
+
+        if (impresion?.nitEntidad) {
+          this.imprimirValidadoraSarlaft();
         }
 
         break;
@@ -1736,9 +1996,9 @@ export class TransaccionesCajaComponent implements OnInit {
             })
           );
 
-          if (response?.ObjAlertasDto?.TipoAlerta === 'Error') {
+          if (response?.ObjAlertasDto?.tipoAlerta === 'Error') {
             this.loading.hide();
-            swal.showValidationMessage(response.ObjAlertasDto.Mensaje);
+            swal.showValidationMessage(response.ObjAlertasDto.mensaje);
             return false;
           }
 
@@ -1747,7 +2007,7 @@ export class TransaccionesCajaComponent implements OnInit {
           );
 
           this.loading.hide();
-          if (response1?.ObjAlertasDto?.TipoAlerta === 'Error') {
+          if (response1?.ObjAlertasDto?.tipoAlerta === 'Error') {
             swal.showValidationMessage("Usuario no está autorizado para reimprimir.");
             return false;
           } else if (response1.resultado === false) {
@@ -1760,7 +2020,7 @@ export class TransaccionesCajaComponent implements OnInit {
 
         } catch (err: any) {
           this.loading.hide();
-          swal.showValidationMessage(err?.Mensaje || 'Error de autenticación.');
+          swal.showValidationMessage(err?.mensaje || 'Error de autenticación.');
           return false;
         }
       }
@@ -1797,6 +2057,34 @@ export class TransaccionesCajaComponent implements OnInit {
     }
   }
 
+  async imprimirValidadoraSarlaft() {
+    let continuar = true;
+
+    while (continuar) {
+      const result = await swal.fire({
+        title: '',
+        html: `
+        <h5><strong>FORMATO SARLAFT</strong></h5>
+        Inserte el documento en la validadora, seleccione <strong>Aceptar</strong>.<br>
+      `,
+        icon: 'info',
+        showCancelButton: true,
+        confirmButtonText: 'Aceptar',
+        cancelButtonText: 'Cancelar',
+        confirmButtonColor: 'rgb(13,165,80)',
+        cancelButtonColor: 'rgb(160,0,87)',
+        allowOutsideClick: false,
+        allowEscapeKey: false
+      });
+
+      if (result.isConfirmed) {
+        await this.validadoraService.printDataSarlaftt(this.ListDataSarlaft, this.ValidadoraStr);
+      } else {
+        continuar = false;
+      }
+    }
+  }
+
   //#endregion
 
   //#region "Tab Tesorería"
@@ -1804,26 +2092,26 @@ export class TransaccionesCajaComponent implements OnInit {
   seleccionarOtraTransaccion(item: any) {
     this.OtraTransaccionCodigo = item.intCodigo;
     this.OtraTransaccionDescripcion = item.strDescripcion;
-    this.HabilitaEfectivo = item?.HabilitaEfectivo ?? false;
-    this.HabilitaCheque = item?.HabilitaCheque ?? false;
+    this.HabilitaEfectivo = item?.habilitaEfectivo ?? false;
+    this.HabilitaCheque = item?.habilitaCheque ?? false;
     this.limpiarFormulario(2);
   }
 
   seleccionarOtraTransaccionNombres(item: any) {
     const origen = this.OrigenSeleccionBN;
     if (origen == 1) { //Busqueda tesoreria
-      this.OtraTransaccionDocumento = item.Documento;
-      this.OtraTransaccionNombre = item.Nombre;
-      this.OtraTransaccionIdTercero = item.IdTercero;
+      this.OtraTransaccionDocumento = item.documento;
+      this.OtraTransaccionNombre = item.nombre;
+      this.OtraTransaccionIdTercero = item.idTercero;
       this.OtraTransaccionTerceroData = item;
       setTimeout(() => {
         this.setearValorAutomatico();
       }, 200);
 
     } else if (origen == 2) { //Busqueda recaudos
-      this.OtraTransaccionDocumentoRec = item.Documento;
-      this.OtraTransaccionNombreRec = item.Nombre;
-      this.OtraTransaccionIdTerceroRec = item.IdTercero;
+      this.OtraTransaccionDocumentoRec = item.documento;
+      this.OtraTransaccionNombreRec = item.nombre;
+      this.OtraTransaccionIdTerceroRec = item.idTercero;
       this.OtraTransaccionTerceroData = item;
     }
 
@@ -1964,8 +2252,8 @@ export class TransaccionesCajaComponent implements OnInit {
       // Setear descripción
       this.loading.hide();
       this.OtraTransaccionDescripcion = encontrado.strDescripcion;
-      this.HabilitaEfectivo = encontrado?.HabilitaEfectivo ?? false;
-      this.HabilitaCheque = encontrado?.HabilitaCheque ?? false;
+      this.HabilitaEfectivo = encontrado?.habilitaEfectivo ?? false;
+      this.HabilitaCheque = encontrado?.habilitaCheque ?? false;
       this.limpiarFormulario(2);
     } else {
       this.loading.hide();
@@ -2037,16 +2325,16 @@ export class TransaccionesCajaComponent implements OnInit {
             return;
           } else {
             this.loading.hide();
-            this.OtraTransaccionDocumento = result.Documento;
-            this.OtraTransaccionNombre = result.Nombre;
-            this.OtraTransaccionIdTercero = result.IdTercero;
+            this.OtraTransaccionDocumento = result.documento;
+            this.OtraTransaccionNombre = result.nombre;
+            this.OtraTransaccionIdTercero = result.idTercero;
             this.OtraTransaccionTerceroData = result;
           }
         }, error: (err) => {
           this.loading.hide();
           this.limpiarcamposOtraTransaDocNom(1);
           this.limpiarFormulario(2);
-          console.log('Errror búsqueda por documento: ' + err);
+          console.log('Error búsqueda por documento: ' + err);
           this.notif.onWarning('Advertencia', 'No se encontró documento.')
         }
       })
@@ -2077,14 +2365,14 @@ export class TransaccionesCajaComponent implements OnInit {
             return;
           } else {
             this.loading.hide();
-            this.OtraTransaccionDocumentoRec = result.Documento;
-            this.OtraTransaccionNombreRec = result.Nombre;
-            this.OtraTransaccionIdTerceroRec = result.IdTercero;
+            this.OtraTransaccionDocumentoRec = result.documento;
+            this.OtraTransaccionNombreRec = result.nombre;
+            this.OtraTransaccionIdTerceroRec = result.idTercero;
           }
         }, error: (err) => {
           this.loading.hide();
           this.limpiarcamposOtraTransaDocNom(2);
-          console.log('Errror búsqueda por documento: ' + err);
+          console.log('Error búsqueda por documento: ' + err);
           this.notif.onWarning('Advertencia', 'No se encontró documento.')
         }
       })
@@ -2987,74 +3275,517 @@ export class TransaccionesCajaComponent implements OnInit {
   //#region "Tab Cupo"
 
   obtenerPagoCuposTD() {
+    this.limpiarFormulario(2); //Limpieza campos efectivo total
+    this.formPagoCupoTD.get('tipoPago')?.reset();
+
     this.loading.show();
     try {
-      const idCuenta = this.IdCuentaSelected;
-      const desembolso = 1;
-      const corte = 1;
-      const compras = 0;
-      const cuenta = this.CuentaSelected
-      const [oficina, producto, consecutivo, digito] =
-        cuenta.split('-').map(x => Number(x));
+      setTimeout(() => {
+        const idCuenta = this.IdCuentaSelected;
+        const desembolso = 1;
+        const corte = Number(this.formPagoCupoTD.get('corte')?.value);
+        const compras = Number(this.formPagoCupoTD.get('compra')?.value);
+        const cuenta = this.CuentaSelected
+        const [oficina, producto, consecutivo, digito] =
+          cuenta.split('-').map(x => Number(x));
 
-      this.transaccionesCajaService.ObtenerPagoCuposTD(idCuenta, desembolso, corte, compras, oficina, producto, consecutivo)
-        .subscribe({
-          next: (result: any) => {
-            this.loading.hide();
-            this.ListRegistroPagoCupoTD = result.Datos;
-            const PagoMinimo = result.Pago[0].Column3;
+        this.transaccionesCajaService.ObtenerPagoCuposTD(idCuenta, desembolso, corte, compras, oficina, producto, consecutivo)
+          .subscribe({
+            next: (result: any) => {
 
-            if (this.ListRegistroPagoCupoTD.length > 0) {
-              const ultimoRegistro = this.ListRegistroPagoCupoTD[this.ListRegistroPagoCupoTD.length - 1];
-              this.CupoPagoTotal = ultimoRegistro.curEfectivo;
+              if (result?.tipoAlerta == 'Error') {
+                this.notif.onWarning('Advertencia', result?.mensaje);
+                this.loading.hide();
+                this.limpiarcamposCupo(); //Limpieza tab cupo
+                this.formTransaccion.get('idTransaccion')?.reset(''); //Limpieza operación
+                this.limpiarTipoTransaccion();
+              }
 
-              // Quitar fila totalizadora
-              this.ListRegistroPagoCupoTD.pop();
+              console.log(result)
+              this.ListRegistroPagoCupoTD = result.datos;
+              const PagoMinimo = result?.pago?.[0]?.column3 ?? 0;;
+              const SaldoAhorroCM = result?.estado?.saldoAhorro ?? 0;
+              const PagoCuotaManejo = result?.pago?.[0]?.column4 ?? 0;
 
-              // Intereses vencidos + deducibles + mora
-              const valorRediferir = this.ListRegistroPagoCupoTD.reduce((total, item) => {
-                return total +
-                  (item.curIntVencidos || 0) +
-                  (item.Deducibles || 0) +
-                  (item.curIntMora || 0);
-              }, 0);
+              if (this.ListRegistroPagoCupoTD?.length > 0) {
+                const ultimoRegistro = this.ListRegistroPagoCupoTD[this.ListRegistroPagoCupoTD.length - 1];
+                this.CupoPagoTotal = ultimoRegistro.curEfectivo + PagoCuotaManejo;
 
-              this.formPagoCupoTD.get('valorRediferir')?.setValue(valorRediferir);
+                // Quitar fila totalizadora
+                this.ListRegistroPagoCupoTD.pop();
+
+                // Intereses manejo + vencidos + deducibles + mora
+                const valorRediferir = this.ListRegistroPagoCupoTD.reduce((total, item) => {
+                  return total +
+                    (item.curIntVencidos || 0) +
+                    (item.deducibles || 0) +
+                    (item.curIntMora || 0);
+                }, 0)
+                  + PagoCuotaManejo;
+
+                this.formPagoCupoTD.get('valorRediferir')?.setValue(valorRediferir);
+              }
+              this.formPagoCupoTD.get('valorPagoTotal')?.setValue(this.CupoPagoTotal);
+              this.formPagoCupoTD.get('valorPagoMinimo')?.setValue(PagoMinimo);
+              this.formPagoCupoTD.get('valorCuotaManejo')?.setValue(PagoCuotaManejo);
+              this.formPagoCupoTD.get('valorSaldoAhorroCM')?.setValue(SaldoAhorroCM);
+              this.loading.hide();
+            }, error: (err) => {
+              this.loading.hide();
+              this.limpiarcamposCupo(); //Limpieza tab cupo
+              this.formTransaccion.get('idTransaccion')?.reset(''); //Limpieza operación
+              this.limpiarTipoTransaccion();
+              this.notif.onDanger('Error', 'No se pudo obtener datos del pago.');
             }
-            this.formPagoCupoTD.get('valorPagoTotal')?.setValue(this.CupoPagoTotal);
-            this.formPagoCupoTD.get('valorPagoMinimo')?.setValue(PagoMinimo);
+          });
 
-          }, error: (err) => {
-            this.loading.hide();
-            this.notif.onDanger('Error', 'No se pudo obtener datos del pago.');
-          }
-        });
+      }, 200);
+    } catch (error) {
+      this.loading.hide();
+      this.limpiarcamposCupo(); //Limpieza tab cupo
+      this.notif.onWarning('Error', 'No se pudo obtener datos del pago.');
+    }
+  }
+
+  setearValorAutomaticoCupos() {
+    const tipoPago = this.formPagoCupoTD.get('tipoPago')?.value;
+
+    switch (tipoPago) {
+      case 'PagoRediferir':
+        this.TotalEfectivo = Number(this.formPagoCupoTD.get('valorRediferir')?.value || 0);
+        break;
+
+      case 'PagoMinimo':
+        this.TotalEfectivo = Number(this.formPagoCupoTD.get('valorPagoMinimo')?.value || 0);
+        break;
+
+      case 'PagoTotal':
+        this.TotalEfectivo = Number(this.formPagoCupoTD.get('valorPagoTotal')?.value || 0);
+        break;
+    }
+    this.recalcularSaldoTotal();
+  }
+
+  limpiarcamposCupo() {
+    this.ListRegistroPagoCupoTD = [];
+    this.limpiarFormPagoCupo();
+  }
+
+  async capturarTipoGravamen() {
+    const valorAvance = Number(this.formAvanceRota.get('valorAvance')?.value) || 0;
+
+    if (valorAvance <= 0) {
+      return;
+    }
+
+    if (!(await this.validarAvanceRotatorio())) {
+      this.limpiarFormAvanceRotaParc();
+      this.limpiarFormulario(2);
+      return;
+    }
+
+    const tipoGravamen = Number(this.formAvanceRota.get('tipoGravamen')?.value);
+
+    if (tipoGravamen <= 0) {
+
+      this.formAvanceRota.patchValue({
+        valorGravamen: 0
+      });
+
+      this.limpiarFormulario(2);
+      return;
+    }
+
+    let porcentajeGravamen = this.IndicadorCodigo6;
+    let valorGravamenC = 0;
+    let valorDeducibleC = 0;
+
+    this.limpiarFormulario(2);
+
+    switch (tipoGravamen) {
+
+      case 5: // Ambos
+        porcentajeGravamen = porcentajeGravamen / 2;
+        valorGravamenC = Math.round(valorAvance * porcentajeGravamen);
+        break;
+
+      case 10: // Cliente
+        valorGravamenC = Math.round(valorAvance * porcentajeGravamen);
+        break;
+
+      case 15: // Entidad
+        valorGravamenC = 0;
+        break;
+
+      case 20: // Ninguno
+        valorGravamenC = 0;
+        break;
+
+      case 25: // Parámetros
+        valorGravamenC = Math.round(valorAvance * porcentajeGravamen);
+        break;
+    }
+
+    const idLinea = Number(this.formAvanceRota.get('idLinea')?.value);
+    const idProducto = Number(this.formAvanceRota.get('idProducto')?.value);
+
+    try {
+      const resultado = await firstValueFrom(
+        this.transaccionesCajaService.ObtenerDeduciblesCupo(idProducto, idLinea, valorAvance)
+      );
+
+      valorDeducibleC = Number(resultado) || 0;
 
     } catch (error) {
-      this.notif.onWarning('Error', 'No se pudo obtener datos del pago.');
+      valorDeducibleC = 0;
+    }
+
+    this.formAvanceRota.patchValue({
+      valorGravamen: valorGravamenC,
+      valorDeducibles: valorDeducibleC
+    });
+
+    this.TotalEfectivo = valorAvance - (valorGravamenC + valorDeducibleC);
+
+    this.recalcularSaldoTotal();
+  }
+
+  async obtenerParamLineasCupo(): Promise<void> {
+    try {
+      this.loading.show();
+      const resultado = await firstValueFrom(
+        this.transaccionesCajaService.ObtenerParamLineasCupo()
+      );
+      this.loading.hide();
+      this.ListParamCupoRota = resultado;
+    } catch (err) {
+      this.loading.hide();
+      console.error('Error obtener parametros cupos rotatorios: ', err);
+    }
+  }
+
+  obtenerDatosRotatorio() {
+    const idCupo = this.IdCupoRotaSelected || 0;
+    if (idCupo > 0) {
+      this.loading.show();
+      this.transaccionesCajaService
+        .ObtenerDatosRotatorio(idCupo)
+        .subscribe({
+          next: (resultado: any) => {
+            this.loading.hide();
+            this.ListDataCupoRota = resultado;
+
+            const validacion = this.validarDatosRotatorio(resultado);
+            this.setearDatosRotatorio(resultado);
+
+            if (!validacion.valido) {
+              this.notif.onWarning('Advertencia', validacion.mensaje);
+              this.limpiarFormAvanceRota(); //Limpieza tab cupo rota
+              this.formTransaccion.get('idTransaccion')?.reset(''); //Limpieza operación
+              this.limpiarTipoTransaccion();
+            };
+            return;
+          },
+          error: (err) => {
+            this.loading.hide();
+            console.error('Error obtener datos cupos rotatorios: ', err);
+            this.limpiarFormAvanceRota(); //Limpieza tab cupo rota
+            this.formTransaccion.get('idTransaccion')?.reset(''); //Limpieza operación
+            this.limpiarTipoTransaccion();
+          }
+        });
+    } else {
+      this.loading.hide();
+      this.notif.onWarning('Advertencia', 'La cuenta seleccionada, no tiene cupo.');
+      this.limpiarFormAvanceRota(); //Limpieza tab cupo rota
+      this.formTransaccion.get('idTransaccion')?.reset(''); //Limpieza operación
+      this.limpiarTipoTransaccion();
+    }
+
+  }
+
+  setearDatosRotatorio(datos: any) {
+    const idCupo = this.IdCupoRotaSelected || 0;
+    const idLinea = Number(datos.intLinea || 0);
+    const idProducto = Number(datos.intProducto || 0);
+    const cupoActual = Number(datos.curCupoActual || 0);
+    const deudaActual = Number(datos.curDeudaActual || 0);
+    const cupoDisponible = Number(cupoActual - deudaActual || 0);
+    const interesVencido = Number(datos.curIntVcdos || 0);
+    const interesMora = Number(datos.curTotIntMor || 0);
+    const bloqueos = Number(datos.intBloqueos || 0);
+    const diasMaxMor = Number(datos.intDiaMaxMor || 0);
+    const maxCuoMor = Number(datos.intMaxCuoMor || 0);
+
+
+
+    this.formAvanceRota.patchValue({
+      idCupoRota: idCupo,
+      valorCupoDisp: cupoDisponible,
+      interesVencido: interesVencido,
+      interesMora: interesMora,
+      bloqueos: bloqueos,
+      diasMaxMora: diasMaxMor,
+      cuotasMoraOtr: maxCuoMor,
+      tipoGravamen: 10,
+      idLinea: idLinea,
+      idProducto: idProducto
+    });
+  }
+
+  validarDatosRotatorio(resultado: any): { valido: boolean, mensaje: string } {
+
+    const parametros = this.obtenerParametrosLinea(resultado?.intLinea);
+
+    if (!parametros) {
+      return {
+        valido: false,
+        mensaje: 'No existen parámetros configurados para la línea.'
+      };
+    }
+
+    const dtmDocumentacion = resultado?.dtmDocumentacion ? new Date(resultado.dtmDocumentacion) : null;
+    const dtmVencimiento = resultado?.dtmVencimiento ? new Date(resultado.dtmVencimiento) : null;
+    const intEstado = Number(resultado?.intEstado ?? 0);
+    const curCupoActual = Number(resultado?.curCupoActual ?? 0);
+    const curDeudaActual = Number(resultado?.curDeudaActual ?? 0);
+
+    const {
+      blnActualizarFecVcto,
+      intPlazoRenovacion,
+      intPlazoDocumentacion
+    } = parametros;
+
+    // Validar estado del rotatorio
+    if (intEstado !== 5) {
+      return {
+        valido: false,
+        mensaje: 'El estado actual del cupo no es válido para realizar el avance.'
+      };
+    }
+
+    // Validar vencimiento del cupo
+    if (blnActualizarFecVcto) {
+      if (dtmVencimiento && (intPlazoRenovacion ?? 0) > 0) {
+        const hoy = new Date();
+
+        const diferenciaDias = Math.floor(
+          (hoy.getTime() - dtmVencimiento.getTime()) /
+          (1000 * 60 * 60 * 24)
+        );
+
+        if (diferenciaDias > 0) {
+          return {
+            valido: false,
+            mensaje: `Fecha de vencimiento no válida, el cupo venció en ${formatDate(dtmVencimiento, 'yyyy/MM/dd', 'en-US')}.`
+          };
+        }
+      }
+    }
+
+    // Validar vigencia de documentación
+    if (intPlazoDocumentacion > 0) {
+      if (dtmDocumentacion) {
+        const hoy = new Date();
+        hoy.setHours(0, 0, 0, 0);
+
+        const fechaVencimiento = new Date(dtmDocumentacion);
+        fechaVencimiento.setHours(0, 0, 0, 0);
+
+        if (hoy > fechaVencimiento) {
+          return {
+            valido: false,
+            mensaje: `Fecha de documentación no válida, la última actualización fue en ${formatDate(dtmDocumentacion, 'yyyy/MM/dd', 'en-US')}.`
+          };
+        }
+      }
+    }
+
+    //Validar monto
+    if ((curCupoActual ?? 0) > 0) {
+      if ((curCupoActual - curDeudaActual) <= 0) {
+        return {
+          valido: false,
+          mensaje: 'Cupo no tiene saldo disponible para avanzar.'
+        };
+      }
+
+    }
+
+    return {
+      valido: true,
+      mensaje: ''
+    };
+  }
+
+  async validarAvanceRotatorio(): Promise<boolean> {
+    const idCupo = this.IdCupoRotaSelected || 0;
+    const valorAvance = Number(this.formAvanceRota.get('valorAvance')?.value) || 0;
+    try {
+      this.loading.show();
+
+      const resultado = await firstValueFrom(
+        this.transaccionesCajaService.ObtenerDatosRotatorio(idCupo)
+      );
+
+      const parametros = this.obtenerParametrosLinea(resultado?.intLinea);
+
+      if (!parametros) {
+        this.notif.onWarning('Advertencia', 'No existen parámetros configurados para la línea.');
+        return false;
+      }
+
+      this.ListDataCupoRota = resultado;
+
+      const curCupoActual = Number(resultado?.curCupoActual ?? 0);
+      const curDeudaActual = Number(resultado?.curDeudaActual ?? 0);
+      const cupoDisponible = curCupoActual - curDeudaActual;
+      const curIntVcdos = Number(resultado?.curIntVcdos ?? 0);
+      const curTotIntMor = Number(resultado?.curTotIntMor ?? 0);
+      const intMaxCuoMor = Number(resultado?.intMaxCuoMor ?? 0);
+      const nroBloqueos = Number(resultado?.intBloqueos ?? 0);
+
+      const {
+        blnPagarInteres,
+        blnBloqueaMoraOtros,
+        intBloqueos
+      } = parametros;
+
+
+      // Validar pago de intereses
+      if (blnPagarInteres) {
+        if (curIntVcdos > 0 || curTotIntMor > 0) {
+          this.notif.onWarning('Advertencia', 'Debe ponerse al día con los intereses de mora y corrientes.');
+          return false;
+        }
+      }
+      // Validar pago mora otras obligaciones
+      if (blnBloqueaMoraOtros) {
+        if (intMaxCuoMor > 0) {
+          this.notif.onWarning('Advertencia', 'Debe ponerse al día con la mora de otras obligaciones.');
+          return false;
+        }
+      }
+
+      // Validar bloqueos
+      if ((intBloqueos ?? 0) > 0 && nroBloqueos >= intBloqueos) {
+        this.notif.onWarning('Advertencia', `El cupo supera el límite de ${intBloqueos} bloqueos.`);
+        return false;
+      }
+
+
+      if (valorAvance > cupoDisponible) {
+        this.notif.onWarning('Advertencia', `El valor del avance no puede superar el cupo disponible ${this.formatearMoneda(cupoDisponible)}.`);
+        return false;
+      }
+
+      return true;
+
+    } catch (err) {
+      console.error('Error obtener datos cupos rotatorios:', err);
+      this.limpiarFormAvanceRota();
+      this.formTransaccion.get('idTransaccion')?.reset('');
+      this.limpiarTipoTransaccion();
+      return false;
     } finally {
       this.loading.hide();
     }
   }
 
-setearValorAutomaticoCupos() {
-  const tipoPago = this.formPagoCupoTD.get('tipoPago')?.value;
-
-  switch (tipoPago) {
-    case 'PagoRediferir':
-      this.TotalEfectivo = Number(this.formPagoCupoTD.get('valorRediferir')?.value || 0);
-      break;
-
-    case 'PagoMinimo':
-      this.TotalEfectivo = Number(this.formPagoCupoTD.get('valorPagoMinimo')?.value || 0);
-      break;
-
-    case 'PagoTotal':
-      this.TotalEfectivo = Number(this.formPagoCupoTD.get('valorPagoTotal')?.value || 0);
-      break;
+  private obtenerParametrosLinea(intLinea: number) {
+    return this.ListParamCupoRota?.find(
+      (x: any) => x.intLinea === intLinea
+    );
   }
-  this.recalcularSaldoTotal();
-}
+
+  //#endregion
+
+  //#region "Tab Sarlaft"
+
+  sarlaftCompleto(): boolean {
+    return this.formSarlaft.valid;
+  }
+
+  buscarDocumentoSarlaft() {
+    this.limpiarFormSarlaft();
+    var documento = this.formSarlaft.get('numeroDocumento')?.value;
+
+    if (!documento) {
+      return;
+    }
+
+    //Buscar
+    this.loading.show();
+    this.transaccionesCajaService.ObtenerDatosTerceroSarlaft(documento.toString())
+      .subscribe({
+        next: (result: any) => {
+          this.loading.hide();
+          if (!result || result === 'null') {
+            this.formSarlaft.reset();
+            this.formSarlaft.get('numeroDocumento')?.setValue(documento);
+            this.configurarCamposSarlaft(null);
+            this.notif.onWarning('Advertencia', 'No se encontró documento.')
+            return;
+          } else {
+
+            this.formSarlaft.patchValue({
+              primerNombre: result.primerNombre,
+              segundoNombre: result.segundoNombre,
+              primerApellido: result.primerApellido,
+              segundoApellido: result.segundoApellido,
+              idTipoDocumento: result.idTipoDocumento,
+              celular: result.celular,
+              direccion: result.direccion
+            });
+
+            this.configurarCamposSarlaft(result.idRelacion);
+          }
+        }, error: (err) => {
+          this.loading.hide();
+          this.formSarlaft.reset();
+          this.formSarlaft.get('numeroDocumento')?.setValue(documento);
+          this.configurarCamposSarlaft(null);
+          console.log('Error búsqueda por documento: ' + err);
+          this.notif.onWarning('Advertencia', 'No se encontró documento.')
+        }
+      })
+  }
+
+  private configurarCamposSarlaft(idRelacion: number | null): void {
+
+    // Primero habilitar todos
+    Object.keys(this.formSarlaft.controls).forEach(control => {
+      this.formSarlaft.get(control)?.enable({ emitEvent: false });
+    });
+
+    switch (idRelacion) {
+
+      // Asociado
+      case 10:
+        this.formSarlaft.get('primerNombre')?.disable({ emitEvent: false });
+        this.formSarlaft.get('segundoNombre')?.disable({ emitEvent: false });
+        this.formSarlaft.get('primerApellido')?.disable({ emitEvent: false });
+        this.formSarlaft.get('segundoApellido')?.disable({ emitEvent: false });
+        // celular y direccion quedan habilitados
+        break;
+
+      // Menor
+      case 5:
+        this.formSarlaft.get('idTipoDocumento')?.disable({ emitEvent: false });
+        this.formSarlaft.get('primerNombre')?.disable({ emitEvent: false });
+        this.formSarlaft.get('segundoNombre')?.disable({ emitEvent: false });
+        this.formSarlaft.get('primerApellido')?.disable({ emitEvent: false });
+        this.formSarlaft.get('segundoApellido')?.disable({ emitEvent: false });
+        // tipo documento, celular y direccion quedan habilitados
+        break;
+
+      // Tercero o no existe
+      case 15:
+      default:
+        // todos habilitados
+        break;
+    }
+  }
 
   //#endregion
 
@@ -3065,6 +3796,18 @@ setearValorAutomaticoCupos() {
       this.notif.onWarning('Advertencia', 'El valor de la transacción debe ser mayor a cero.')
       return;
     }
+
+    if (this.TotalEfectivo >= this.TopeOpeEfectivo && !this.sarlaftCompleto()) {
+      if (!this.tabsHabilitados.includes(4)) {
+        this.tabsHabilitados.push(4);
+        this.activarSarlaftTab();
+      }
+      this.activarSarlaftTab();
+      this.notif.onWarning('Advertencia', 'Debe diligenciar la información de SARLAFT para continuar con la transacción.'
+      );
+      return;
+    }
+
 
     swal.fire({
       title: '',
@@ -3078,17 +3821,25 @@ setearValorAutomaticoCupos() {
       cancelButtonColor: 'rgb(160,0,87)',
       allowOutsideClick: false,
       allowEscapeKey: false
-    }).then((results) => {
-      if (results.value) {
-        if (this.ProductoSeleccionado == 11) {
+    }).then(async (results) => {
+      if (results.value) { // correpondiente id de la tabla ERP_tblConfiguracionTransacciones
+        if (this.TipoTransaccionSelected == 1) {
           this.guardarRecaudo();
         } else if (this.ProductoSeleccionado == 700) {
           this.guardarTesoreria();
-        } else if (this.ProductoSeleccionado == 101) { //CAMBIA
+        } else if (this.TipoTransaccionSelected == 5) {
           this.guardarPagoObligacion();
+        } else if (this.TipoTransaccionSelected == 6) {
+          this.OtraTransaccionCodigo = "16309"; //QUEMADO
+          this.NaturalezaTransa = 1;
+          this.OtraTransaccionIdTercero = this.TerceroSelected;
+          if (await this.validarTransaccionPersonalizada()) {
+            this.guardarTesoreria();
+          }
         }
       }
     });
+
   }
 
   async guardarRecaudo() {
@@ -3146,7 +3897,8 @@ setearValorAutomaticoCupos() {
       valorEfectivo: this.TotalEfectivo ?? 0,
       oficinaActual: this.OficinaActual,
       comentario: "Convenio vivir Olivos automático ERP",
-      idUsuarioAutoriza: this.IdUsuarioAutoriza
+      idUsuarioAutoriza: this.IdUsuarioAutoriza,
+      idTipoTransa: this.IdTransaTeso
     }
 
     const request = {
@@ -3159,13 +3911,14 @@ setearValorAutomaticoCupos() {
         next: (result: any) => {
           this.loading.hide();
 
-          if (!result.Exito) {
-            console.log('error guardar transacción recaudo: ' + result.Mensaje);
+          if (!result.exito) {
+            console.log('error guardar transacción recaudo: ' + result.mensaje);
             this.notif.onDanger('Error', 'No se pudo realizar el proceso.');
             return;
           }
 
-          this.pdfTransBase64 = result.PdfTransaccion;
+          this.pdfTransBase64 = result.pdfTransaccion;
+          this.ListDataSarlaft = result.impresionValidadoraSarlaft;
           this.generarImpresion();
           this.limpiarFormulario(2);
           this.generarImpresion();
@@ -3175,7 +3928,7 @@ setearValorAutomaticoCupos() {
           this.TotalCheque = 0;
           this.TotalEfectivo = 0;
           this.activarTransaTab();
-          this.notif.onSuccess('Exitoso', 'La transacción ' + result.Transaccion + ' se guardó correctamente.');
+          this.notif.onSuccess('Exitoso', 'La transacción ' + result.transaccion + ' se guardó correctamente.');
           this.limpiarFormulario(1);
           this.imprimirValidadoraTransa(result);
 
@@ -3224,20 +3977,26 @@ setearValorAutomaticoCupos() {
       idOficina: this.IdOficinaActual,
       idOficinaDestino: this.IdOficinaActual,
       idTercero: this.OtraTransaccionIdTercero,
-      valorEfectivo: this.TotalEfectivo ?? 0,
-      valorCheque: this.TotalCheque ?? 0,
+      valorEfectivo: Number(this.TotalEfectivo) || 0,
+      valorCheque: Number(this.TotalCheque) || 0,
       oficinaActual: this.OficinaActual,
       cuenta: this.CuentaSelected,
       comentario: this.OtraTransaccionComentario,
       documento: this.OtraTransaccionDocumento,
       codigoDescr: this.OtraTransaccionCodigoDescrip,
       factura: this.OtraTransaccionFactura,
-      idConvenio: 0, // dejar en cero por defecto
       idUsuarioAutoriza: this.IdUsuarioAutoriza,
       naturaleza: this.NaturalezaTransa,
+      idConvenio: 0, // dejar en cero por defecto
       idPuc: 0, // dejar en cero por defecto
       valorChequeCambio: 0, // dejar en cero por defecto
-      valorEfectivoCambio: 0 // dejar en cero por defecto
+      valorEfectivoCambio: 0, // dejar en cero por defecto
+      idCupoRota: 0, // dejar en cero por defecto
+      valorAvance: 0, // dejar en cero por defecto
+      tipoGravamen: 0, // dejar en cero por defecto
+      valorDeducibles: 0, // dejar en cero por defecto
+      idCuenta: 0, // dejar en cero por defecto
+      idTipoTransa: this.IdTransaTeso
     }
 
     this.ListChequesUltimo = this.ListCheques; // Se hace copia del objeto
@@ -3262,6 +4021,7 @@ setearValorAutomaticoCupos() {
       strObservacion: ''
     }));
 
+    var sarlaft = this.formSarlaft?.getRawValue();
 
     switch (String(this.OtraTransaccionCodigo)) {
       case "16343": //GIROS
@@ -3323,19 +4083,27 @@ setearValorAutomaticoCupos() {
       case "16410": //CAMBIAR EFECTIVO POR CHEQUE SIN GMF
         transaccion.naturaleza = 1;
         break;
+      case "16309": //AVANCE CREDITO ROTATORIO
+        transaccion.idCupoRota = Number(this.formAvanceRota.get('idCupoRota')?.value);
+        transaccion.valorAvance = Number(this.formAvanceRota.get('valorAvance')?.value);
+        transaccion.tipoGravamen = Number(this.formAvanceRota.get('tipoGravamen')?.value);
+        transaccion.valorDeducibles = Number(this.formAvanceRota.get('valorDeducibles')?.value);
+        transaccion.idCuenta = Number(this.IdCuentaSelected);
+        break;
     }
 
 
 
-    this.transaccionesCajaService.GuardarTransaccion(transaccion, cheque, chequeRet).subscribe(
+    this.transaccionesCajaService.GuardarTransaccion(transaccion, cheque, chequeRet, sarlaft).subscribe(
       result => {
         this.loading.hide();
 
-        this.pdfTransBase64 = result.PdfTransaccion;
+        this.pdfTransBase64 = result.pdfTransaccion;
+        this.ListDataSarlaft = result.impresionValidadoraSarlaft;
         this.generarImpresion();
 
         this.activarTransaTab(); //volver al tab
-        this.notif.onSuccess('Exitoso', 'La transacción ' + result.Transaccion + ' se guardó correctamente.');
+        this.notif.onSuccess('Exitoso', 'La transacción ' + result.transaccion + ' se guardó correctamente.');
         this.limpiarFormulario(2); //Limpieza campos efectivo total
         this.limpiarFormulario(1); //Limpieza general
         this.limpiarcamposOtraTransaDocNom(0); //Limpieza tab tesoreria
@@ -3345,22 +4113,75 @@ setearValorAutomaticoCupos() {
       },
       error => {
         this.loading.hide();
-        let mensaje = error.Mensaje;
+        let mensaje = error.mensaje;
         this.notif.onWarning('Advertencia', mensaje);
       }
     );
   }
 
   async guardarPagoObligacion() {
-    this.transaccionesCajaService.GuardarTransaccionPagoObligacion(this.IdCuentaSelected, this.TotalSaldo, this.ListRegistroPagoCupoTD).subscribe(
-      result => {
-        this.loading.hide();
+    var TipoPago = this.formPagoCupoTD.get('tipoPago')?.value;
+    const ValorPagoMinimo = Number(this.formPagoCupoTD.get('valorPagoMinimo')?.value);
+    const valorCuotaManejo = Number(this.formPagoCupoTD.get('valorCuotaManejo')?.value);
+    const valorPagoTotal = Number(this.formPagoCupoTD.get('valorPagoTotal')?.value);
+    const valorRediferir = Number(this.formPagoCupoTD.get('valorRediferir')?.value);
+    const valorSaldoAhorroCM = Number(this.formPagoCupoTD.get('valorSaldoAhorroCM')?.value);
 
-        this.pdfTransBase64 = result.PdfTransaccion;
+    if (this.TotalEfectivo > valorPagoTotal) {
+      this.notif.onWarning('Advertencia', 'El valor ingresado no puede superar el pago total.');
+      return;
+    } else if (this.TotalEfectivo < valorCuotaManejo) {
+      this.notif.onWarning('Advertencia', 'El valor de la transacción debe cubrir el pago de la cuota de manejo.');
+      return;
+    } else if (TipoPago == 'PagoMinimo' && this.TotalEfectivo == valorRediferir) {
+      this.notif.onWarning('Advertencia', 'El valor ingresado coincide con el pago rediferir, seleccione la opción que corresponde.');
+      return;
+    } else if (TipoPago == 'PagoMinimo' && this.TotalEfectivo == valorPagoTotal) {
+      this.notif.onWarning('Advertencia', 'El valor ingresado coincide con el pago total, seleccione la opción que corresponde.');
+      return;
+    } else if (TipoPago == 'PagoMinimo' && this.TotalEfectivo == ValorPagoMinimo) {
+      TipoPago = 'pagoMinimo';
+    } else if (TipoPago == 'PagoMinimo' && this.TotalEfectivo > ValorPagoMinimo) {
+      TipoPago = 'pagoMayor';
+    } else if (TipoPago == 'PagoMinimo' && this.TotalEfectivo < ValorPagoMinimo) {
+      TipoPago = 'pagoMenor';
+    }
+
+    this.loading.show();
+
+    const transaccion = {
+      idUsuario: this.IdUsuarioActual,
+      idTransaccion: this.CodigoTransa,
+      idOficina: this.IdOficinaActual,
+      idTercero: this.TerceroSelected,
+      idCuenta: this.IdCuentaSelected,
+      valorEfectivo: this.TotalEfectivo ?? 0,
+      tipoPago: TipoPago,
+      idUsuarioAutoriza: this.IdUsuarioAutoriza,
+      valorCuotaManejo: valorCuotaManejo,
+      valorSaldoAhorroCM: valorSaldoAhorroCM,
+      oficinaActual: this.OficinaActual,
+      idTipoTransa: this.IdTransaPreli
+    }
+
+    const sarlaft = this.formSarlaft?.getRawValue();
+
+    const request = {
+      Registros: this.ListRegistroPagoCupoTD,
+      Transaccion: transaccion,
+      sarlaft: sarlaft
+    }
+
+
+    this.transaccionesCajaService.GuardarTransaccionPagoObligacion(request).subscribe(
+      result => {
+        this.pdfTransBase64 = result.pdfTransaccion;
+        this.ListDataSarlaft = result.impresionValidadoraSarlaft;
         this.generarImpresion();
 
         this.activarTransaTab(); //volver al tab
-        this.notif.onSuccess('Exitoso', 'La transacción ' + result.Transaccion + ' se guardó correctamente.');
+        this.loading.hide();
+        this.notif.onSuccess('Exitoso', 'La transacción ' + result.transaccion + ' se guardó correctamente.');
         this.limpiarFormulario(2); //Limpieza campos efectivo total
         this.limpiarFormulario(1); //Limpieza general
         this.limpiarcamposOtraTransaDocNom(0); //Limpieza tab tesoreria
@@ -3370,7 +4191,8 @@ setearValorAutomaticoCupos() {
       },
       error => {
         this.loading.hide();
-        let mensaje = error.Mensaje;
+        let mensaje = error.mensaje;
+        this.loading.hide();
         this.notif.onWarning('Advertencia', mensaje);
       }
     );
@@ -3409,13 +4231,13 @@ setearValorAutomaticoCupos() {
             this.loginService.userAuthentication({
               Usuario: usuario,
               clave: claveEncriptada,
-               RecaptchaToken: token
+              RecaptchaToken: token
             })
           );
 
-          if (response?.ObjAlertasDto?.TipoAlerta === 'Error') {
+          if (response?.ObjAlertasDto?.tipoAlerta === 'Error') {
             this.loading.hide();
-            swal.showValidationMessage(response.ObjAlertasDto.Mensaje);
+            swal.showValidationMessage(response.ObjAlertasDto.mensaje);
             return false;
           }
 
@@ -3424,7 +4246,7 @@ setearValorAutomaticoCupos() {
           );
 
           this.loading.hide();
-          if (response1?.ObjAlertasDto?.TipoAlerta === 'Error') {
+          if (response1?.ObjAlertasDto?.tipoAlerta === 'Error') {
             swal.showValidationMessage("Usuario no autorizado para guardar transacción.");
             return false;
           } else if (response1.resultado === false) {
@@ -3438,7 +4260,7 @@ setearValorAutomaticoCupos() {
 
         } catch (err: any) {
           this.loading.hide();
-          swal.showValidationMessage(err?.Mensaje || 'Error de autenticación.');
+          swal.showValidationMessage(err?.mensaje || 'Error de autenticación.');
           return false;
         }
       }
@@ -3626,10 +4448,104 @@ setearValorAutomaticoCupos() {
 
     return true;
   }
+
+  async validarTransaccionPersonalizada(): Promise<boolean> {
+    const tipoTransaccion = Number(this.TipoTransaccionSelected);
+
+    switch (tipoTransaccion) {
+
+      case 6: // Avance Rotatorio
+
+        const valorAvance = Number(this.formAvanceRota.get('valorAvance')?.value || 0);
+        const valorGravamen = Number(this.formAvanceRota.get('valorGravamen')?.value || 0);
+        const valorDeducibles = Number(this.formAvanceRota.get('valorDeducibles')?.value || 0);
+
+        const valorEfectivo = Number(this.TotalEfectivo || 0);
+        const valorCheque = Number(this.TotalCheque || 0);
+
+        const valorTotalOp =
+          valorEfectivo +
+          valorCheque +
+          valorGravamen +
+          valorDeducibles;
+
+        if (String(this.TerceroSelected) === '0' || String(this.TerceroSelected) === '') {
+          this.notif.onWarning('Advertencia', 'Documento del titular es obligatorio.');
+          return false;
+        }
+
+        if (valorTotalOp !== valorAvance) {
+          this.notif.onWarning('Advertencia', 'El valor de la transacción no puede ser diferente al valor del avance ' +
+            this.formatearMoneda(valorAvance) + '.');
+          return false;
+        }
+
+        break;
+    }
+
+    return true;
+  }
+
+
   //#endregion 
+  formatearMoneda(valor: number): string {
+    const numero = Number(valor);
+    if (!isNaN(numero)) {
+      return numero.toLocaleString('es-CO', {
+        style: 'currency',
+        currency: 'COP',
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      });
+    }
+    return numero.toString();
+  }
 
+  simularAbono() {
+    const idCuenta = Number(this.IdCuentaSelected);
+    const valorAbono = Number(this.formCartera.get('valorPago')?.value);
+    this.transaccionesCajaService.SimularPagoCuota(idCuenta, valorAbono).subscribe({
+      next: (response) => {
+        if (Array.isArray(response) && response.length > 0 && response[0]) {
+          const datos = response[0];
 
+          this.formCartera.patchValue({
+            interesMora: datos.mora,
+            diferidos: datos.deducibles,
+            interesCorriente: datos.intereses,
+            capital: datos.capital,
+            interesAnticipado: datos.anticipado
+          });
+        } else {
+         this.notif.onWarning('Advertencia', 'No se pudo realiza la simulación el abono.');
+          this.limpiarSimulacion();
+        }
+      },
+      error: (error) => {
+        this.notif.onWarning('Advertencia', 'No se pudo realiza la simulación el abono.');
+        console.error('Error al simular abono:', error);
+        this.limpiarSimulacion();
+      }
+    });
+  }
 
+  limpiarSimulacion() {
+    this.formCartera.patchValue({
+      interesMora: 0,
+      diferidos: 0,
+      interesCorriente: 0,
+      capital: 0,
+      interesAnticipado: 0
+    });
+  }
+
+  CalcularCuota(){}
+CalcularSimularPago(){}
+onCuotaCheck(){}
+onCancelacionCheck(){}
+ValidarNumeroCuota(){}
+puedeCalcular(){}
+CambiarColor(){}
 
 }
 
