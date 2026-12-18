@@ -538,13 +538,42 @@
                                         </li>
                                     </ul>
                                 </li>
-                                <li id="garantias" *ngIf="Garantias">
+                                <!-- <li id="garantias" *ngIf="Garantias">
                                     <a [routerLink]="['/Garantias']"
                                        (click)="setModuloLocalStorage(GarantiasModel.IdModuloPermiso)">
                                         <i class="icon-files-empty"></i>
                                         <span>Garantías</span>
                                     </a>
-                                </li>
+                                </li> -->
+<li id="garantias" *ngIf="Garantias">
+    <a (click)="toggleGarantiasMenu()">
+        <i class="icon-files-empty"></i>
+        <span>Garantías</span>
+
+        <i class="icon-arrow-right13"
+           style="left: 225px; margin-top: 15px; position: absolute;"
+           *ngIf="!isGarantiasMenuOpen"></i>
+
+        <i class="icon-arrow-down12"
+           style="left: 225px; margin-top: 15px; position: absolute;"
+           *ngIf="isGarantiasMenuOpen"></i>
+    </a>
+
+    <ul *ngIf="isGarantiasMenuOpen">
+        <li id="bolsaGarantias">
+            <a [routerLink]="['/Garantias']"
+               (click)="setModuloLocalStorage(GarantiasModel.IdModuloPermiso)">
+                Bolsa de garantías
+            </a>
+        </li>
+
+        <li id="administracionGarantias">
+            <a [routerLink]="['/Garantias/Administracion']">
+                Administración de garantías
+            </a>
+        </li>
+    </ul>
+</li>                                
                                 <li id="transacciones" *ngIf="transaccionesC">
                                     <a (click)="toggleTransaccionesMenu()">
                                         <i class="glyphicon glyphicon-credit-card"></i>
@@ -642,10 +671,10 @@
                                                 (click)="setModuloLocalStorage(GestionOperacionesModel.IdModuloPermiso)">Informe
                                                 clientes</a>
                                         </li>
-                                        <li id="informeahorros" *ngIf="InformeAhorros">
-                                            <a [routerLink]="['/Informes/InformeAhorros']"
-                                                (click)="setModuloLocalStorage(GestionOperacionesModel.IdModuloPermiso)">Informe
-                                                ahorros</a>
+                                        <li id="informegeneral" *ngIf="InformeGeneral">
+                                            <a [routerLink]="['/Informes/InformeGeneral']"
+                                                (click)="setModuloLocalStorage(GestionOperacionesModel.IdModuloPermiso)">Informes
+                                                generales</a>
                                         </li>
                                         <li id="logauditoria" *ngIf="LogAuditoria">
                                             <a [routerLink]="['/Informes/LogAuditoria']"
@@ -681,6 +710,11 @@
                                             <a [routerLink]="['/Utilidades/ConciliacionCompensacion']"
                                                 (click)="setModuloLocalStorage(ConciliacionComisionesModel.IdModuloPermiso)">Conciliación
                                                 compensación</a>
+                                        </li>
+                                        <li id="consolidarinformes" *ngIf="ConsolidarInformes">
+                                            <a [routerLink]="['/Utilidades/ConsolidarInformes']"
+                                                (click)="setModuloLocalStorage(ConsolidarInformesModel.IdModuloPermiso)">Consolidar informes
+                                                </a>
                                         </li>
                                         <!--<li id="conciliacionComisiones">
                                                 <a [routerLink]="['/Informes/ConciliacionCompensacion']" (click)="setModuloLocalStorage(ConciliacionComisionesModel.IdModuloPermiso)">Conciliación compensación</a>

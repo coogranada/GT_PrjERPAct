@@ -1,21 +1,22 @@
 import { NgModule } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
-import { NguiAutoCompleteModule } from '@ngui/auto-complete';
-import { CurrencyMaskModule } from 'ng2-currency-mask';
-import { ShareComponentModule } from './share-component.module';
+
 import { GestionGarantiasComponent } from '../Components/garantias/gestion-garantias/gestion-garantias.component';
-
-
+import { GarantiasRoutingModule } from '../Routes/garantias-routing.module';
+import { ShareComponentModule } from './share-component.module';
+import { AdministracionGarantiasComponent } from '../Components/garantias/administracion-garantias/administracion-garantias.component';
 
 @NgModule({
-  declarations: [GestionGarantiasComponent],
+  declarations: [
+    GestionGarantiasComponent,
+    AdministracionGarantiasComponent
+  ],
   imports: [
     CommonModule,
     FormsModule,
     ReactiveFormsModule,
-    NguiAutoCompleteModule,
-    CurrencyMaskModule,
+    GarantiasRoutingModule,
     ShareComponentModule
   ]
 })

@@ -5,7 +5,3 @@ export enum CriterioBusquedaAsesoria {
     PorNombre = 4,
 }
 
-export enum AsesoriaOperacion {
-    Buscar = 1,
-    NuevaAsesoria = 2
-}

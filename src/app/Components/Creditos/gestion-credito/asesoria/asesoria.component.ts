@@ -1,42 +1,50 @@
-import { Component, ElementRef, viewChild, ViewChild } from '@angular/core';
+import { Component, computed, ElementRef, inject, signal, viewChild, ViewChild } from '@angular/core';
 import { ShareComponentModule } from '../../../../Modules/share-component.module';
 import { AbstractControl, FormBuilder, FormGroup, ReactiveFormsModule, ValidationErrors, ValidatorFn, Validators } from '@angular/forms';
 import { TabNegociacionComponent } from '../shared/tab-negociacion/tab-negociacion.component';
-import { AsesoriaEncabezadoForm, BuscarAsesoriasResponse, BuscarAsesoriasResponseTabla, ConsultarAsesoriaResponse, DeduciblesResponse, InfoAsociadoForm, SaldosVigentesResponse } from '../../../../Models/Creditos/GestionCredito/gestion-credito.model';
+import { AsesoriaEncabezadoForm, AsesoriaEvento, AsesoriaLog, BuscarAsesoriasResponse, BuscarAsesoriasResponseTabla, ConsultarAsesoriaResponse, ConsultarNegociacionAsesoriaCreditoResponse, DeduciblesResponse, InfoAsociadoForm, LogGestionCreditoResponseDto, SaldosVigentesResponse } from '../../../../Models/Creditos/GestionCredito/gestion-credito.model';
 import { GestionCreditoService } from '../../../../Services/Productos/GestionCredito.service';
 import { MapeoColumna, transformarDatosParaTabla } from '../../../../utils/tabla-utils';
-import { AsyncPipe, CurrencyPipe, formatDate } from '@angular/common';
+import { AsyncPipe, CurrencyPipe, DatePipe, DecimalPipe, formatDate } from '@angular/common';
 import { TipoDocumento, TipoDocumentoDescripcion } from '../../../../Models/Generales/tipos-documento.enum';
-import { concatWithSpace, obtenerEstadoFormulario } from '../../../../utils/helpers';
+import { concatWithSpace, formatoCOP, obtenerEstadoFormulario } from '../../../../utils/helpers';
 import { LoadingService } from '../../../../Services/shared/loading.service';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ToastrService } from 'ngx-toastr';
 import { ConfiguracionNotificacion } from '../../../../../environments/config.noticaciones';
-import { finalize, forkJoin, Observable, of, switchMap } from 'rxjs';
+import { catchError, EMPTY, finalize, forkJoin, Observable, of, pairwise, startWith, Subject, switchMap, takeUntil, tap, throwError } from 'rxjs';
 import { MiListaProductosService } from '../../../../Services/Informes/mi-lista-productos.service';
 import { ERP_MESSAGES, ERP_TOAST } from '../../../../utils/constant';
-import { AsesoriaOperacion, CriterioBusquedaAsesoria } from '../../../../Models/Creditos/GestionCredito/gestion-credito-enum';
-import { AsesoriaContractualService } from '../../../../Services/Productos/asesoriaContractual.service';
+import { CriterioBusquedaAsesoria } from '../../../../Models/Creditos/GestionCredito/gestion-credito-enum';
 import { GeneralesService } from '../../../../Services/Productos/generales.service';
 import { AsociadoResponse, TiposDocumentoResponse } from '../../../../Models/Generales/generales.model';
 import { ConcatWithSpacePipe } from '../../../../Pipes/utilidades/concatWithSpace.pipe';
 import { SoloLetrasDirective } from '../../../shared/directives/solo-letras.directive';
-import { AsesoriaTerminoService } from '../../../../Services/Productos/asesoriaTermino.service';
 import Swal from 'sweetalert2';
 import { StorageSecurity } from '../../../../utils/storage-security.util';
+import { CANALES_CONTACTO, CANALES_CONTACTO_IDS } from '../../../../Models/Creditos/GestionCredito/gestion-credito-constants';
+import { IdModulo } from '../../../../Models/Generales/modulos.enum';
+import { IdOperacion } from '../../../../Models/Generales/operacion.enums';
+import { AsesoriaTerminoService } from '../../../../Services/Productos/asesoriaTermino.service';
+import { OperacionesService } from '../../../../Services/Maestros/operaciones.service';
+import { GarantiaEnum } from '../../../../Models/Productos/cartera/gestion-credito.enum';
+import { CreditoFlujoService } from '../shared/CreditoFlujo.service';
+import swal from 'sweetalert2';
+import { Estados } from '../../../../../environments/Estados';
+
 
 @Component({
   selector: 'app-asesoria',
-  imports: [ReactiveFormsModule, ShareComponentModule, TabNegociacionComponent, CurrencyPipe, AsyncPipe, ConcatWithSpacePipe, SoloLetrasDirective],
+  imports: [ReactiveFormsModule, ShareComponentModule, TabNegociacionComponent, CurrencyPipe, AsyncPipe, ConcatWithSpacePipe, SoloLetrasDirective, DatePipe],
   templateUrl: './asesoria.component.html',
   styleUrl: './asesoria.component.css',
-  providers: [GestionCreditoService, AsesoriaContractualService]
+  providers: [GestionCreditoService, AsesoriaTerminoService]
 })
 export class AsesoriaComponent {
 
   // #region Injects
-  // private readonly service = inject(NegociacionService);
-  // private readonly notif = inject(NotificationService);
+  readonly flujo = inject(CreditoFlujoService);
+
   // #endregion
 
 
@@ -72,25 +80,58 @@ export class AsesoriaComponent {
   // #endregion
 
   // #region Signals públicas
+  readonly saldosVigentes = signal<SaldosVigentesResponse[]>([]);
+  readonly deducibles = signal<DeduciblesResponse[]>([]);
+
+  readonly totalSaldoDed = computed(() =>
+    this.deducibles().reduce((acc, value) => acc + value.valor, 0)
+  );
+
+  readonly totalCuotaDed = computed(() =>
+    this.deducibles().reduce((acc, value) => acc + value.cuota, 0)
+  );
+
+
+  readonly totalesSaldosVigentes = computed(() => {
+    return this.saldosVigentes().reduce(
+      (acc, value) => {
+        acc.totalSaldoPrestamo += value.curEfectivo;
+        acc.totalInteresCorriente += value.curIntVencidos;
+        acc.totalInteresMora += value.curIntMora;
+        acc.totalAbonoCanje += value.curCanje;
+        acc.totalSaldoTotal += value.saldoTotalDeuda;
+        acc.totalCuotaSaldosVig += value.curCuota;
+        return acc;
+      },
+      {
+        totalSaldoPrestamo: 0,
+        totalInteresCorriente: 0,
+        totalInteresMora: 0,
+        totalAbonoCanje: 0,
+        totalSaldoTotal: 0,
+        totalCuotaSaldosVig: 0
+      }
+    );
+  });
+
 
   // #endregion
 
 
   // #region Variables públicas
+  asesoriaBuscada: ConsultarAsesoriaResponse | null = null;
+  operacionesModulo: any[] = [];
+  edicionSaldosVigentes = false;
   buscarBtnDisabled = true;
   estadoInicialForm: any;
   resultBusquedaAsociados: any[] = [];
-  activeTab = 'negociacion';
+  activeTab = 'saldosVigentes';
   encabezadosTablaBuscarAsesorias = ['Asesoria', 'Documento', 'Nombre Asociado', 'Estado', 'Fecha', 'Linea'];
   datosTransformados: any[] = [];
   formEncabezado!: FormGroup<AsesoriaEncabezadoForm>;
   buscarAsociadoBtnDisabled = true;
   idTercero: number | null = null;
-  deducibles: DeduciblesResponse[] = [];
-  totalSaldoDed = 0;
-  totalCuotaDed = 0;
   totalValorPagadoDed = 0;
-  saldosVigentes: SaldosVigentesResponse[] = [];
   totalSaldoPrestamo = 0;
   totalInteresCorriente = 0;
   totalInteresMora = 0;
@@ -111,10 +152,18 @@ export class AsesoriaComponent {
   infoAsociadoForm!: FormGroup<InfoAsociadoForm>;
   asociadoFormEstadoInicial: any;
   asociadoFormSubmitted = false;
+  dataHistorial: LogGestionCreditoResponseDto[] = [];
+  fechaCreacion: string | null = null;
+  public radSaldosVigentesAsesoria: number[] = [];
+
   // #endregion
 
 
   // #region Variables privadas
+  private destroy$ = new Subject<void>();
+  private ultimaOperacionValida: IdOperacion | null = null;
+  private ultimaAsesoriaBuscada: AsesoriaLog | null = null;
+  // private negociacion: ConsultarNegociacionAsesoriaCreditoResponse | null = null;
   // #endregion
 
 
@@ -123,16 +172,17 @@ export class AsesoriaComponent {
     private fb: FormBuilder,
     private gestionCreditoService: GestionCreditoService,
     private listaProductoService: MiListaProductosService,
-    private asesoriaContractualService: AsesoriaContractualService,
-    // private asesoriaterminoService: AsesoriaTerminoService,
+    private asesoriaTerminoService: AsesoriaTerminoService,
     private generalesService: GeneralesService,
     private loading: LoadingService,
-    private notif: ToastrService
+    private notif: ToastrService,
+    private operacionService: OperacionesService
+
   ) { }
   // #endregion
 
 
-  // #region Getters computados
+  // #region Getters
   get af() {
     return this.infoAsociadoForm.controls;
   }
@@ -158,31 +208,180 @@ export class AsesoriaComponent {
     });
 
     this.estadoInicialForm = obtenerEstadoFormulario(this.formEncabezado);
-    const { criterioBusqueda, busqueda, idOperacion } = this.formEncabezado.controls;
+    const { criterioBusqueda, busqueda, idOperacion: idOperacionCtrl } = this.formEncabezado.controls;
 
-    criterioBusqueda.valueChanges.subscribe(idCriterio => {
-      if (idCriterio === CriterioBusquedaAsesoria.PorAsesoria) {
-        busqueda.reset('', { emitEvent: false });
-      }
-    });
+    criterioBusqueda.valueChanges
+      .pipe(takeUntil(this.destroy$))
+      .subscribe(idCriterio => {
+        if (idCriterio === CriterioBusquedaAsesoria.PorAsesoria) {
+          busqueda.reset('', { emitEvent: false });
+        }
+      });
 
-    idOperacion.valueChanges.subscribe(idOperacion => {
-      this.resetearFormulario();
-      this.tabNegociacion().resetearFormularioNeg();
-      this.tabNegociacion().ocultarSelects();
-      if (idOperacion === AsesoriaOperacion.Buscar) {
-        this.formEncabezado.controls.busqueda.enable({ emitEvent: false });
-        this.formEncabezado.controls.criterioBusqueda.enable({ emitEvent: false });
-        this.buscarBtnDisabled = false;
-      }
-      else if (idOperacion === AsesoriaOperacion.NuevaAsesoria) {
-        this.formEncabezado.controls.numeroDocumento.enable({ emitEvent: false });
-        this.formEncabezado.controls.nombreAsociado.enable({ emitEvent: false });
-        this.buscarAsociadoBtnDisabled = false;
-        this.numeroDocumentoInput.nativeElement.focus();
-        this.tabNegociacion().mostrarSelects();
-      }
-    });
+    idOperacionCtrl.valueChanges
+      .pipe(startWith(IdOperacion.Buscar), pairwise(), takeUntil(this.destroy$))
+      .subscribe(([operacionAnterior, idOperacion]) => {        
+        if (idOperacion === IdOperacion.Buscar) {
+          this.limpiarComponente();
+          this.formEncabezado.controls.busqueda.enable({ emitEvent: false });
+          this.formEncabezado.controls.criterioBusqueda.enable({ emitEvent: false });
+          this.buscarBtnDisabled = false;
+        }
+        else if (idOperacion === IdOperacion.NuevaAsesoria) {
+          if (this.esOficinaAdministracion()) {
+            this.notif.warning(ERP_TOAST.WARNING, 'Oficina administración.', ConfiguracionNotificacion.configRightTop);
+            idOperacionCtrl.setValue(this.ultimaOperacionValida, { emitEvent: false });
+            return
+          };
+          this.limpiarComponente();
+          this.formEncabezado.controls.numeroDocumento.enable({ emitEvent: false });
+          this.formEncabezado.controls.nombreAsociado.enable({ emitEvent: false });
+          this.buscarAsociadoBtnDisabled = false;
+          this.numeroDocumentoInput.nativeElement.focus();
+          this.tabNegociacion().mostrarSelects();
+        } else if (idOperacion === IdOperacion.Editar) {
+          if (this.esOficinaAdministracion()) {
+            idOperacionCtrl.setValue(this.ultimaOperacionValida, { emitEvent: false });
+            this.notif.warning(ERP_TOAST.WARNING, 'Oficina administración.', ConfiguracionNotificacion.configRightTop);
+            return;
+          };
+
+          if (!this.formEncabezado.controls.idAsesoria.value) {
+            idOperacionCtrl.setValue(this.ultimaOperacionValida, { emitEvent: false });
+            this.notif.warning(ERP_TOAST.WARNING, ERP_MESSAGES.ASESORIA_REQUERIDA, ConfiguracionNotificacion.configRightTop);
+            return;
+          }
+
+          // if (this.flujo.idRadicado() !== null) {
+          //   idOperacionCtrl.setValue(this.ultimaOperacionValida, { emitEvent: false });
+          //   this.notif.warning(ERP_TOAST.WARNING, "No se puede editar, estado no válido.", ConfiguracionNotificacion.configRightTop);
+          //   return;
+          // }
+
+          if (this.asesoriaBuscada?.idEstado !== +Estados.Activa) {
+            idOperacionCtrl.setValue(this.ultimaOperacionValida, { emitEvent: false });
+            this.notif.warning(ERP_TOAST.WARNING, "No se puede editar, estado no válido.", ConfiguracionNotificacion.configRightTop);
+            return;
+          }
+
+          this.deshabilitarBusqueda();
+          this.ultimaAsesoriaBuscada = this.obtenerValoresLogAsesoria();
+          const ctrls = this.tabNegociacion().negF;
+
+          this.loading.show();
+          this.gestionCreditoService.buscarLineas(ctrls.idProducto.value!, ctrls.idLinea.value).subscribe({
+            next: linea => {
+              this.loading.hide();
+              this.existeElAsociado = true;
+              if(this.asesoriaBuscada?.asociado.canalesContacto) {
+                this.cargarCanalesContacto(this.asesoriaBuscada?.asociado.canalesContacto);
+              }
+              this.abrirModalInfoAsociado(false);
+              this.tabNegociacion().onLineaSeleccionada(linea[0]);
+              this.tabNegociacion().mostrarSelects();
+              this.tabNegociacion().habilitarEstadoInputProd(false);
+              ctrls.idLinea.enable({ emitEvent: false });
+              ctrls.linea.enable({ emitEvent: false });
+              this.tabNegociacion().lineaBtnDisabled = false;
+              this.tabNegociacion().formNegociacion.patchValue({
+                selectSistema: ctrls?.idSistema.value,
+                selectPeriodoCapital: ctrls?.idPeriodoCapital.value,
+                selectPeriodoInteres: ctrls?.idPeriodoInteres.value,
+                selectFormaPago: ctrls?.idFormaPago.value,
+                selectGarantia: ctrls?.idGarantia.value,
+              }, { emitEvent: false });
+
+              if (this.tabNegociacion().negF.idGarantia.value === GarantiaEnum.NoAdmisible) {
+                this.tabNegociacion().negF.idTipoGarantia.enable();
+                this.tabNegociacion().negF.tipoGarantia.enable();
+                this.tabNegociacion().tipoGarantiaBtnDisabled = false;
+              }
+              this.tabNegociacion().ultimaDataAlEditar = this.tabNegociacion().obtenerDataEditable();
+
+            },
+            error: () => {
+              this.loading.hide();
+            }
+          });
+
+
+        } else if (idOperacion === IdOperacion.Anular) {
+          if (this.esOficinaAdministracion()) {
+            idOperacionCtrl.setValue(this.ultimaOperacionValida, { emitEvent: false });
+            this.notif.warning(ERP_TOAST.WARNING, 'Oficina administración.', ConfiguracionNotificacion.configRightTop);
+            return;
+          };
+
+          if (!this.formEncabezado.controls.idAsesoria.value) {
+            idOperacionCtrl.setValue(this.ultimaOperacionValida, { emitEvent: false });
+            this.notif.warning(ERP_TOAST.WARNING, ERP_MESSAGES.ASESORIA_REQUERIDA, ConfiguracionNotificacion.configRightTop);
+            return;
+          }
+
+          if (this.flujo.idRadicado() !== null) {
+            idOperacionCtrl.setValue(this.ultimaOperacionValida, { emitEvent: false });
+            this.notif.warning(ERP_TOAST.WARNING, "Ya se radicó la asesoría.", ConfiguracionNotificacion.configRightTop);
+            return;
+          }
+
+          if (this.asesoriaBuscada?.idEstado === +Estados.Anulada) {
+            idOperacionCtrl.setValue(this.ultimaOperacionValida, { emitEvent: false });
+            this.notif.warning(ERP_TOAST.WARNING, "No se puede anular, estado no válido.", ConfiguracionNotificacion.configRightTop);
+            return;
+          }
+
+          if(operacionAnterior === IdOperacion.Editar && this.asesoriaBuscada?.negociacion) {
+            this.tabNegociacion().ocultarSelects();
+            this.tabNegociacion().formNegociacion.disable();
+            this.tabNegociacion().cargarNegociacionEnFormulario(this.asesoriaBuscada?.negociacion);
+            this.edicionSaldosVigentes = false;
+          }
+          swal.fire({
+            title: 'Advertencia',
+            text: '',
+            html: '¿Esta seguro que desea anular la asesoría?',
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonText: 'Si',
+            cancelButtonText: 'No',
+            confirmButtonColor: 'rgb(13,165,80)',
+            cancelButtonColor: 'rgb(160,0,87)',
+            allowOutsideClick: false,
+            allowEscapeKey: false
+          }).then((result: any) => {
+            if (!result.value) {
+              idOperacionCtrl.reset();
+              return;
+            }
+
+            const idAsesoria = this.formEncabezado.controls.idAsesoria.value;
+            if (!idAsesoria) return;
+
+            this.loading.show();
+            this.gestionCreditoService.anularAsesoria(idAsesoria).subscribe({
+              next: () => {
+                this.limpiarComponente();
+                this.cargarAsesoria(idAsesoria).subscribe();
+                this.notif.success(ERP_TOAST.SUCCESS, 'La asesoría se anuló correctamente.', ConfiguracionNotificacion.configRightTop);
+                this.generalesService.Guardarlog('', IdOperacion.Anular, idAsesoria, this.idTercero, IdModulo.AsesoriaCredito, this.formEncabezado.controls.numeroDocumento.value)
+                  .subscribe();
+                this.loading.hide();
+                idOperacionCtrl.reset();
+
+              },
+              error: () => {
+                this.loading.hide();
+                idOperacionCtrl.reset();
+              }
+            })
+
+          });
+
+
+        }
+
+        this.ultimaOperacionValida = idOperacion;
+      });
 
 
     //Form asociado
@@ -193,7 +392,7 @@ export class AsesoriaComponent {
       segundoApellido: this.fb.nonNullable.control(''),
       primerNombre: this.fb.nonNullable.control('', Validators.required),
       segundoNombre: this.fb.nonNullable.control(''),
-      celular: this.fb.nonNullable.control('', Validators.required),
+      celular: this.fb.nonNullable.control('', [Validators.required, Validators.minLength(10)]),
       correo: this.fb.nonNullable.control('', Validators.email),
       canalesContacto: this.fb.group({
         canalCorreo: this.fb.nonNullable.control(false),
@@ -204,84 +403,136 @@ export class AsesoriaComponent {
         canalVisita: this.fb.nonNullable.control(false),
         canalNotificacion: this.fb.nonNullable.control(false),
       }, { validators: this.atLeastOneCheckedValidator() }),
-      peso: this.fb.control(null),
-      talla: this.fb.control(null)
+      peso: this.fb.nonNullable.control(''),
+      talla: this.fb.nonNullable.control('')
     });
 
     this.asociadoFormEstadoInicial = obtenerEstadoFormulario(this.formEncabezado);
 
+    this.af.idTipoDocumento.valueChanges
+      .pipe(
+        pairwise(),
+        takeUntil(this.destroy$)
+      )
+      .subscribe(([valorAnterior, valorActual]) => {
+        if (valorActual === 3) {
+          this.af.primerApellido.reset({ value: '', disabled: true });
+          this.af.segundoApellido.reset({ value: '', disabled: true });
+          this.af.primerNombre.reset({ value: '', disabled: false });
+          this.af.segundoNombre.reset({ value: '', disabled: true });
+        }
+
+        if (valorAnterior === 3) {
+          this.af.primerApellido.reset({ value: '', disabled: false });
+          this.af.segundoApellido.reset({ value: '', disabled: false });
+          this.af.primerNombre.reset({ value: '', disabled: false });
+          this.af.segundoNombre.reset({ value: '', disabled: false });
+        }
+      });
+
+
+    const dataUser = StorageSecurity.getData() || {};
+    const arrayExample = {
+      'IdModulo': IdModulo.AsesoriaCredito,
+      'IdUsuario': dataUser.IdUsuario,
+      'IdOperaciones': '',
+      'IdOperacionesPerfil': '',
+      'IdPerfil': dataUser.idPerfilUsuario
+    };
+    this.operacionService.OperacionesPermitidas(arrayExample).subscribe({
+      next: result => {
+        this.operacionesModulo = result;
+      },
+      error: () => {
+
+      }
+    });
+
   }
 
   ngOnDestroy(): void {
-
+    this.destroy$.next();
+    this.destroy$.complete();
   }
   // #endregion
 
   // #region Métodos públicos
+  onDeduciblesChange(ded: DeduciblesResponse[]) {
+    this.deducibles.set(ded);
+  }
+
   changeTab(tab: string) {
     this.activeTab = tab;
+  }
+
+  onClickFilaSaldosVigentes(saldoVigente: SaldosVigentesResponse) {
+    if (!this.edicionSaldosVigentes) {
+      return;
+    }
+
+    this.saldosVigentes.update(saldos =>
+      saldos.map(s =>
+        s.lngConsecutivo === saldoVigente.lngConsecutivo
+          ? { ...s, seleccionado: !s.seleccionado }
+          : s
+      )
+    );
   }
 
   onNumDocumentoInput() {
     this.formEncabezado.patchValue({
       tipoDocumento: '',
-      nombreAsociado: ''
+      nombreAsociado: '',
+      idOficinaAsociado: null,
+      nombreOficinaAsociado: '',
+      relacion: ''
     }, { emitEvent: false });
   }
 
   onNombreAsociadoInput() {
     this.formEncabezado.patchValue({
       tipoDocumento: '',
-      numeroDocumento: ''
+      numeroDocumento: '',
+      idOficinaAsociado: null,
+      nombreOficinaAsociado: '',
+      relacion: ''
     }, { emitEvent: false });
   }
 
-  cargarAsesoria(idAsesoria: number): void {
+  cargarAsesoria(idAsesoria: number): Observable<ConsultarAsesoriaResponse> {
     this.loading.show();
 
-    this.gestionCreditoService.consultarAsesoria(idAsesoria)?.pipe(
+    return this.gestionCreditoService.consultarAsesoria(idAsesoria).pipe(
       switchMap(asesoria => {
         if (!asesoria) {
-          throw { status: 404 };
+          return throwError(() => ({ status: 404 }));
         }
-        return forkJoin({
-          asesoria: of(asesoria),
-          deducibles: this.gestionCreditoService.obtenerDeducibles(idAsesoria),
-          saldosVigentes: this.gestionCreditoService.obtenerSaldosVigentes(idAsesoria)
-        });
+
+        return of(asesoria);
       }),
-      finalize(() => this.loading.hide())
-    ).subscribe({
-      next: ({ asesoria, deducibles, saldosVigentes }) => {
-        this.deducibles = deducibles;
-        this.totalSaldoDed = deducibles.reduce((acc, value) => acc + value.valor, 0);
-        this.totalCuotaDed = deducibles.reduce((acc, value) => acc + value.cuota, 0);
-
-        this.saldosVigentes = saldosVigentes;
-        this.totalSaldoPrestamo = saldosVigentes.reduce((acc, value) => acc + value.curEfectivo, 0);
-        this.totalInteresCorriente = saldosVigentes.reduce((acc, value) => acc + value.curIntVencidos, 0);
-        this.totalInteresMora = saldosVigentes.reduce((acc, value) => acc + value.curIntMora, 0);
-        this.totalAbonoCanje = saldosVigentes.reduce((acc, value) => acc + value.curCanje, 0);
-        this.totalSaldoTotal = saldosVigentes.reduce((acc, value) => acc + value.saldoTotalDeuda, 0);
-        this.totalCuotaSaldosVig = saldosVigentes.reduce((acc, value) => acc + value.curCuota, 0);
-
+      tap(asesoria => {
+        this.asesoriaBuscada = asesoria;
+        this.deducibles.set(asesoria.deducibles);
+        this.saldosVigentes.set(asesoria.saldosVigentes.map(s => ({ ...s, seleccionado: true })));
+        this.radSaldosVigentesAsesoria = asesoria.saldosVigentes.map(s => s.lngRadicado);
         this.cargarAsesoriaEnFormulario(asesoria);
-        this.tabNegociacion().cargarNegociacion();
-
-      },
-      error: (err: HttpErrorResponse) => {        
-        this.loading.hide();
+        this.cargarCanalesContacto(asesoria.asociado.canalesContacto);
+        this.tabNegociacion().cargarNegociacionEnFormulario(asesoria.negociacion);
+        this.changeTab('saldosVigentes');
+        this.fechaCreacion = formatDate(asesoria.fechaMatricula, 'yyyy/MM/dd HH:mm:ss', 'en');
+        this.flujo.seleccionarAsesoria(asesoria.idAsesoria);
+      }),
+      catchError((err: HttpErrorResponse) => {
         if (err.status === 404) {
           this.notif.warning(ERP_TOAST.WARNING, ERP_MESSAGES.REGISTRO_NO_ENCONTRADO, ConfiguracionNotificacion.configRightTop);
-          return;
+        } else {
+          this.notif.error(ERP_TOAST.ERROR, 'Error al consultar asesoría.', ConfiguracionNotificacion.configRightTop);
         }
-
-        this.notif.error(ERP_TOAST.ERROR, 'Error al consultar asesoría.', ConfiguracionNotificacion.configRightTop);
-      }
-    });
-
+        return EMPTY;
+      }),
+      finalize(() => this.loading.hide())
+    );
   }
-
 
   onClickBuscarAsesosrias() {
     const criterioBusqueda = this.formEncabezado.controls.criterioBusqueda.value;
@@ -290,7 +541,7 @@ export class AsesoriaComponent {
     if (!valorBusqueda.trim()) return;
 
     if (criterioBusqueda == CriterioBusquedaAsesoria.PorAsesoria) {
-      this.cargarAsesoria(+valorBusqueda);
+      this.cargarAsesoria(+valorBusqueda).subscribe();
       return;
     }
 
@@ -300,7 +551,7 @@ export class AsesoriaComponent {
         this.loading.hide();
 
         if (result.length === 1) {
-          this.cargarAsesoria(result[0].idAsesoria);
+          this.cargarAsesoria(result[0].idAsesoria).subscribe();
         } else if (result.length > 1) {
           const columnasConfiguradas: MapeoColumna[] = [
             { encabezado: 'Asesoria', campos: ['idAsesoria'] },
@@ -332,7 +583,7 @@ export class AsesoriaComponent {
   };
 
   onClickFila(data: BuscarAsesoriasResponseTabla) {
-    this.cargarAsesoria(data.Asesoria);
+    this.cargarAsesoria(data.Asesoria).subscribe();
 
     this.cerrarModal.nativeElement.click();
   }
@@ -406,12 +657,33 @@ export class AsesoriaComponent {
     this.changeTab('alertas');
   }
 
-  private buscarAsociadoPorDocumento(documento: string) {
+  onClickTabHistorial() {
+    this.changeTab('historial');
+
+    const idAsesoria = this.formEncabezado.controls.idAsesoria.value;
+    if (!idAsesoria) return;
+
     this.loading.show();
-    this.asesoriaContractualService.BuscarNombreXDocumento(documento).subscribe({
+    this.gestionCreditoService.obtenerHistorial(IdModulo.AsesoriaCredito, idAsesoria).subscribe({
       next: result => {
+        this.dataHistorial = result;
         this.loading.hide();
 
+      },
+      error: () => {
+        this.loading.hide();
+      }
+    });
+
+
+
+  }
+
+  private buscarAsociadoPorDocumento(documento: string) {
+    this.loading.show();
+    this.asesoriaTerminoService.BuscarAsociado(documento, '*').subscribe({
+      next: result => {
+        this.loading.hide();
         if (result.Mensaje) {
           if (result.Mensaje === 'Gerencia de desarrollo.') {
             Swal.fire({
@@ -441,31 +713,51 @@ export class AsesoriaComponent {
           } else {
             this.notif.warning('Advertencia', result.Mensaje, ConfiguracionNotificacion.configRightTop);
           }
-          this.formEncabezado.patchValue({
-            tipoDocumento: '',
-            numeroDocumento: '',
-            nombreAsociado: ''
-          });
+          this.limpiarInfoAsociado();
           return;
         }
 
-        if (!result.NumeroDocumento) {
+        if (result.length === 0) {
           this.existeElAsociado = false;
           this.abrirModalInfoAsociado();
           return;
         }
+        const persona = result[0];
         this.existeElAsociado = true;
-        this.mapearDatosAsociado(result);
-        this.idTercero = result.lngTercero;
+        this.mapearDatosAsociado({ ...persona, IdTipoDocumento: persona.TipoDocumento });
+        const resultPerfil = StorageSecurity.getData();
+        this.formEncabezado.patchValue({
+          idOficina: resultPerfil.NumeroOficina,
+          nombreOficina: resultPerfil.Oficina
+        });
+        this.idTercero = persona.lngTercero;
         if (this.idTercero) {
           this.loading.show();
-          this.tabNegociacion().cargarGarantias(this.idTercero).subscribe(() => {
-            this.loading.hide();
-            // this.yaCargaronGarantiasPreviamente = true;
+          this.tabNegociacion().cargarGarantias(this.idTercero).subscribe({
+            next: () => {
+              this.loading.hide();
+            },
+            error: () => {
+              this.loading.hide();
+            }
           });
         }
 
-        this.abrirModalInfoAsociado();
+        if (this.existeElAsociado && this.idTercero) {
+          this.loading.show();
+          this.gestionCreditoService.obtenerCanalesContactoPersona(this.idTercero).subscribe({
+            next: result => {
+              this.loading.hide();
+              this.abrirModalInfoAsociado();
+              this.cargarCanalesContacto(result.map(c => c.idCanalContacto));
+            },
+            error: () => this.loading.hide()
+          });
+        } else {
+          this.abrirModalInfoAsociado();
+
+        }
+
       },
       error: () => {
         this.loading.hide();
@@ -477,16 +769,9 @@ export class AsesoriaComponent {
   onBlurDocumento(event: FocusEvent) {
     const numeroDocumentoCtrl = this.formEncabezado.controls.numeroDocumento;
     const numeroDocumento = numeroDocumentoCtrl.value;
-    // const focoCambioABotonLupa = event.relatedTarget == this.buscarAsociadoBtn.nativeElement;
-    // if (!numeroDocumento || focoCambioABotonLupa) {
-    //   numeroDocumentoCtrl.setValue('');
-    //   return;
-    // }
-
     if (!numeroDocumento?.trim()) return;
 
     this.buscarAsociadoPorDocumento(numeroDocumento);
-
   }
 
 
@@ -496,7 +781,7 @@ export class AsesoriaComponent {
     if (!nombre) return;
 
     this.loading.show();
-    this.asesoriaContractualService.BuscarNombreXNombre(nombre)
+    this.asesoriaTerminoService.BuscarNombreXNombre(nombre)
       .subscribe({
         next: result => {
           this.loading.hide();
@@ -504,11 +789,7 @@ export class AsesoriaComponent {
           if (result.length == 0) {
             this.existeElAsociado = false;
             this.notif.warning(ERP_TOAST.WARNING, ERP_MESSAGES.ASOCIADO_NO_ENCONTRADO, ConfiguracionNotificacion.configRightTop);
-            this.formEncabezado.patchValue({
-              tipoDocumento: '',
-              numeroDocumento: '',
-              nombreAsociado: ''
-            });
+            this.limpiarInfoAsociado();
 
           } else if (result.length == 1) {
             // Mapea directamente
@@ -529,13 +810,13 @@ export class AsesoriaComponent {
   mapearDatosAsociado(asociado: AsociadoResponse) {
     const nombre = concatWithSpace(asociado.PrimerApellido, asociado.SegundoApellido, asociado.PrimerNombre, asociado.SegundoNombre);
     this.formEncabezado.patchValue({
-      tipoDocumento: TipoDocumentoDescripcion['' + asociado.TipoDocumento as TipoDocumento],
+      tipoDocumento: TipoDocumentoDescripcion['' + asociado.IdTipoDocumento as TipoDocumento],
       numeroDocumento: asociado.NumeroDocumento,
-      nombreAsociado: nombre
+      nombreAsociado: nombre,
+      idOficinaAsociado: asociado.IdOficina,
+      nombreOficinaAsociado: asociado.NombreOficina,
+      relacion: asociado.DescripcionRelacionTipo
     });
-    const resultPerfil = StorageSecurity.getData();    
-    this.formEncabezado.controls.idOficina.setValue(resultPerfil.NumeroOficina);
-    this.formEncabezado.controls.nombreOficina.setValue(resultPerfil.Oficina);
   }
 
   onClickFilaAsociados(asociado: AsociadoResponse) {
@@ -543,51 +824,40 @@ export class AsesoriaComponent {
   }
 
   onClickCerrarModalNuevoAsociado() {
-    this.formEncabezado.patchValue({
-      tipoDocumento: '',
-      numeroDocumento: '',
-      nombreAsociado: ''
-    });
-    this.tabNegociacion().deshabilitarEstadoInputProd();
+    this.limpiarInfoAsociado();
+    this.infoAsociadoForm.reset(this.asociadoFormEstadoInicial);
   }
 
   onClickGuardarInfoAsociado() {
     this.asociadoFormSubmitted = true;
-
-    if (this.existeElAsociado) {
-      if (this.af.canalesContacto.hasError('atLeastOneRequired')) {
-        this.af.canalesContacto.markAsTouched();
-        return;
-      }
-    } else {
-      if (this.infoAsociadoForm.invalid) {
-        this.infoAsociadoForm.markAllAsTouched();
-        return;
-      }
-
-
-      const { idTipoDocumento, primerApellido, segundoApellido, primerNombre, segundoNombre } = this.af;
-
-
-      this.mapearDatosAsociado({
-        TipoDocumento: idTipoDocumento.value!,
-        NumeroDocumento: this.formEncabezado.controls.numeroDocumento.value,
-        PrimerApellido: primerApellido.value,
-        SegundoApellido: segundoApellido.value,
-        PrimerNombre: primerNombre.value,
-        SegundoNombre: segundoNombre.value
-      });
-
+    if (this.infoAsociadoForm.invalid) {
+      this.infoAsociadoForm.markAllAsTouched();
+      return;
     }
 
-    ($('#modalCrearTercero') as any).modal('hide');
-    this.tabNegociacion().habilitarEstadoInputProd();
+    const { idTipoDocumento, primerApellido, segundoApellido, primerNombre, segundoNombre } = this.af;
+    this.mapearDatosAsociado({
+      IdTipoDocumento: idTipoDocumento.value!,
+      NumeroDocumento: this.formEncabezado.controls.numeroDocumento.value,
+      PrimerApellido: primerApellido.value,
+      SegundoApellido: segundoApellido.value,
+      PrimerNombre: primerNombre.value,
+      SegundoNombre: segundoNombre.value
+    });
 
+    const resultPerfil = StorageSecurity.getData();
+    this.formEncabezado.patchValue({
+      idOficina: resultPerfil.NumeroOficina,
+      nombreOficina: resultPerfil.Oficina
+    });
+
+
+    ($('#modalCrearTercero') as any).modal('hide');
+    this.activeTab = 'negociacion';
+    this.tabNegociacion().habilitarEstadoInputProd(false);
     //Tab negociacion
-    // this.infoAsociadoGuardado = true;
 
   }
-
 
   onClickContinuar() {
     this.asociadoFormSubmitted = true;
@@ -595,16 +865,69 @@ export class AsesoriaComponent {
       this.af.canalesContacto.markAsTouched();
       return;
     }
-    
+
     ($('#modalCrearTercero') as any).modal('hide');
-    this.tabNegociacion().habilitarEstadoInputProd();
 
+    this.loading.show();
+    this.gestionCreditoService.obtenerSaldosVigentes(null, this.idTercero)
+      .subscribe({
+        next: saldosVigentes => {
+          this.loading.hide();
+          if (saldosVigentes.length === 0) {
+            this.activeTab = 'negociacion';
+          } else {
+            this.activeTab = 'saldosVigentes';
+          }
+          this.tabNegociacion().habilitarEstadoInputProd(false);
+          this.saldosVigentes.set(saldosVigentes.map(s => {
 
+            if (this.formEncabezado.controls.idOperacion.value === IdOperacion.Editar) {
+              return { ...s, seleccionado: this.radSaldosVigentesAsesoria.includes(s.lngRadicado) };
+            }
 
-    // this.abrirModalInfoAsociado();
+            return { ...s, seleccionado: true };
+          }));
+          this.edicionSaldosVigentes = true;
+        },
+        error: () => {
+          this.loading.hide();
+        }
+      });
 
 
   }
+
+
+  onAsesoriaGuardada(evento: AsesoriaEvento): void {
+    if (evento.accion === 'CREADA') {
+      this.limpiarComponente();
+      this.formEncabezado.controls.idOperacion.reset();
+
+      this.cargarAsesoria(evento.idAsesoria).subscribe(() => {
+        const logAsesoria = this.obtenerValoresLogAsesoria();
+        this.generalesService.Guardarlog(logAsesoria, IdOperacion.NuevaAsesoria, evento.idAsesoria, this.idTercero, IdModulo.AsesoriaCredito, this.formEncabezado.controls.numeroDocumento.value)
+          .subscribe();
+
+      });
+    } else if (evento.accion === 'EDITADA') {
+      this.limpiarComponente();
+      this.formEncabezado.controls.idOperacion.reset();
+
+      this.cargarAsesoria(evento.idAsesoria).subscribe(() => {
+        const logAsesoriaActualizada = this.obtenerValoresLogAsesoria();
+        const log = {
+          Anterior: this.ultimaAsesoriaBuscada,
+          Actualiza: logAsesoriaActualizada
+        }
+        this.generalesService.Guardarlog(log, IdOperacion.Editar, evento.idAsesoria, this.idTercero, IdModulo.AsesoriaCredito, this.formEncabezado.controls.numeroDocumento.value)
+          .subscribe();
+
+      });
+    }
+
+  }
+
+
   // #endregion
 
 
@@ -620,9 +943,9 @@ export class AsesoriaComponent {
     };
   }
 
-  private resetearFormulario() {
+  private resetearFormularioEncabezado() {
     const idOperacion = this.formEncabezado.controls.idOperacion.value;
-    
+
     this.formEncabezado.reset({
       ...this.estadoInicialForm,
       idOperacion: {
@@ -634,7 +957,6 @@ export class AsesoriaComponent {
     this.buscarBtnDisabled = true;
     this.buscarAsociadoBtnDisabled = true;
 
-    // this.infoAsociadoGuardado = false;
   }
 
 
@@ -645,34 +967,164 @@ export class AsesoriaComponent {
       segundoApellido: sa,
       primerNombre: pn,
       segundoNombre: sn
-    } = asesoria;
+    } = asesoria.asociado;
 
     const nombreAsociado = concatWithSpace(pa, sa, pn, sn);
 
     this.formEncabezado.patchValue({
-      idOficinaAsociado: asesoria.idOficinaAsociado,
-      nombreOficinaAsociado: asesoria.oficinaAsociado,
+      idOficinaAsociado: asesoria.asociado.idOficina,
+      nombreOficinaAsociado: asesoria.asociado.oficina,
       idAsesoria: asesoria.idAsesoria,
       tipoDocumento: TipoDocumentoDescripcion[
-        asesoria.idTipoDocumento.toString() as TipoDocumento
+        asesoria.asociado.idTipoDocumento.toString() as TipoDocumento
       ],
-      numeroDocumento: asesoria.documento,
+      numeroDocumento: asesoria.asociado.documento,
       nombreAsociado,
       estado: asesoria.estado,
-      relacion: asesoria.relacion,
-      idOficina: asesoria.idOficinaAsesoria,
-      nombreOficina: asesoria.oficinaAsesoria
+      relacion: asesoria.asociado.relacion,
+      idOficina: asesoria.idOficina,
+      nombreOficina: asesoria.oficina
     });
 
-    this.idTercero = asesoria.idTercero;
+    this.idTercero = asesoria.asociado.idTercero;
 
   }
 
+  private abrirModalInfoAsociado(reset: boolean = true) {
+    if (reset)
+      this.infoAsociadoForm.reset(this.asociadoFormEstadoInicial);
 
-  private abrirModalInfoAsociado() {
-    this.infoAsociadoForm.reset(this.asociadoFormEstadoInicial);
     ($('#modalCrearTercero') as any).modal('show');
   }
+
+  private cargarCanalesContacto(idsDesdeBackend: number[]) {
+    const patch: Record<string, boolean> = {};
+
+    for (const [nombreControl, idCanal] of Object.entries(CANALES_CONTACTO_IDS)) {
+      patch[nombreControl] = idsDesdeBackend.includes(idCanal);
+    }
+    this.af.canalesContacto.patchValue(patch);
+  }
+
+
+  private limpiarComponente() {
+    // this.activeTab = 'saldosVigentes';
+    this.resetearFormularioEncabezado();
+    this.limpiarTabs();
+  }
+
+  private limpiarTabs() {
+    //Saldos vigentes
+    this.saldosVigentes.set([]);
+    this.selectedRowSaldosVig = null;
+    this.edicionSaldosVigentes = false;
+
+    //Negociacion
+    this.idTercero = null;
+    this.tabNegociacion().resetearFormularioNeg();
+    this.tabNegociacion().ocultarSelects();
+    this.flujo.seleccionarAsesoria(null);
+
+    //Deducibles
+    this.deducibles.set([]);
+    this.selectedRowDed = null;
+
+    //Analisis
+    this.analisisCalificaciones = [];
+    this.selectedRowAnalisis = null;
+    this.mesesOrdenados = [];
+    this.calificacionesPorMes = null;
+    this.calificacionAnual = null;
+
+    //Alertas
+
+    //Historial
+    this.dataHistorial = [];
+    this.fechaCreacion = null;
+  }
+
+  private limpiarInfoAsociado() {
+    this.formEncabezado.patchValue({
+      tipoDocumento: '',
+      numeroDocumento: '',
+      nombreAsociado: '',
+      idOficinaAsociado: null,
+      nombreOficinaAsociado: '',
+      relacion: ''
+    });
+  }
+
+  private obtenerCanalesSeleccionados(): number[] {
+    const valores = this.af.canalesContacto.getRawValue();
+
+    return Object.entries(valores)
+      .filter(([_, marcado]) => marcado === true)
+      .map(([nombreControl]) => CANALES_CONTACTO_IDS[nombreControl]);
+  }
+
+
+  private obtenerValoresLogAsesoria(): AsesoriaLog {
+
+    const pipe = new DecimalPipe('en-US');
+    const negF = this.tabNegociacion().negF;
+    const tasaPeriodica = pipe.transform(negF.tasaPeriodica.value, '1.4-4') + ' %';
+    const tasaEfectiva = pipe.transform(negF.tasaEfectiva.value, '1.4-4') + ' %';
+    const tasaNominal = pipe.transform(negF.tasaNominal.value, '1.4-4') + ' %';
+    const puntos = pipe.transform(negF.puntos.value, '1.4-4') + ' %';
+
+    const canalesContacto = this.obtenerCanalesSeleccionados().map(id => CANALES_CONTACTO[id as keyof typeof CANALES_CONTACTO]);
+
+    const desembolso = (+negF.monto.value) - this.totalCuotaDed() - this.totalesSaldosVigentes().totalSaldoTotal - this.tabNegociacion().otrosCobros();
+
+    const asesoriaLog: AsesoriaLog = {
+      idProducto: negF.idProducto.value!,
+      idLinea: negF.idLinea.value!,
+      sistema: negF.sistema.value,
+      periodoCapital: negF.periodoCapital.value,
+      periodoInteres: negF.periodoInteres.value,
+      formaPago: negF.formaPago.value,
+      monto: formatoCOP(+negF.monto.value),
+      plazo: +negF.plazo.value,
+      periodoGracia: +negF.periodoGracia.value,
+      garantia: negF.garantia.value,
+      tipoGarantia: negF.tipoGarantia.value,
+      tasaPeriodica,
+      tasaEfectiva,
+      tasaNominal,
+      indicador: negF.indicador.value,
+      puntos,
+      valorPrestamo: formatoCOP(this.tabNegociacion().valorPrestamo),
+      deducciones: formatoCOP(this.totalCuotaDed()),
+      otrosCobros: formatoCOP(this.tabNegociacion().otrosCobros()),
+      saldoACancelar: formatoCOP(this.totalesSaldosVigentes().totalSaldoTotal),
+      desembolso: formatoCOP(desembolso),
+      cuotaSinDeducibles: formatoCOP(this.tabNegociacion().totalCuota),
+      cuotaConDeducibles: formatoCOP(this.tabNegociacion().totalCuota + this.totalCuotaDed()),
+      asesor: negF.nombreAsesor.value,
+      canalesContacto
+    }
+
+    if (this.af.peso.value.trim()) asesoriaLog.peso = +this.af.peso.value;
+    if (this.af.talla.value.trim()) asesoriaLog.talla = +this.af.talla.value;
+    if (negF.idAsesorExterno.value) {
+      asesoriaLog.idAsesorExterno = negF.idAsesorExterno.value;
+      asesoriaLog.asesorExterno = negF.nombreAsesorExterno.value;
+    }
+
+    return asesoriaLog;
+  }
+
+  private esOficinaAdministracion(): boolean {
+    const resultPerfil = StorageSecurity.getData();
+    return resultPerfil.NumeroOficina == 3;
+  }
+
+  private deshabilitarBusqueda() {
+    this.formEncabezado.controls.criterioBusqueda.reset({ value: CriterioBusquedaAsesoria.PorAsesoria, disabled: true });
+    this.formEncabezado.controls.busqueda.reset({ value: '', disabled: true });
+    this.buscarBtnDisabled = true;
+  }
+
   // #endregion
 
 }

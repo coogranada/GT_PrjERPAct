@@ -168,7 +168,7 @@ export class LayoutComponent implements OnInit,OnDestroy {
   public IndicadoresGerenciales = false;
   public ListaProductos = false;
   public InformeClientes = false;
-  public InformeAhorros = false;
+  public InformeGeneral = false;
   public LogAuditoria = false;
   /* Fin informes */
 
@@ -176,6 +176,7 @@ export class LayoutComponent implements OnInit,OnDestroy {
   public Utilidades = false;
   public CrearNotificaciones = false;
   public DiferenciasSaldos = false;
+  public ConsolidarInformes = false;
   /* Fin utilidades */
 
   /* auditorias */
@@ -290,7 +291,7 @@ export class LayoutComponent implements OnInit,OnDestroy {
   public InformesModel: any;
   public InformesInternoModel: any;
   public ConciliacionComisionesModel: any;
-  public DebitosAutomaticosModel: any;
+    public DebitosAutomaticosModel: any;
   public GestionOperacionesModel: any;
   public TransaccionesModel: any;
   public CanalesExternosModel: any;
@@ -299,7 +300,7 @@ export class LayoutComponent implements OnInit,OnDestroy {
   public IndicadoresGerencialesModel: any;
   public ListaMisProductosModel: any;
   public InformeClientesModel: any;
-  public InformeAhorrosModel: any;
+  public InformGeneralModel: any;
   public LogAuditoriaModel: any;
   /* Fin informes */
 
@@ -307,6 +308,7 @@ export class LayoutComponent implements OnInit,OnDestroy {
   public UtilidadesModel: any;
   public CrearNotificacionesModel: any;
   public DiferenciasSaldosModel: any;
+  public ConsolidarInformesModel: any;
   /* Fin utilidades */
 
   /* auditorias */
@@ -370,6 +372,7 @@ export class LayoutComponent implements OnInit,OnDestroy {
   isUtilidadesOpen : boolean = false;
   isAuditoriaOpen : boolean = false;
   isTransaccionesMenuOpen : boolean = false;
+  isGarantiasMenuOpen: boolean = false;
   // Método para alternar el estado del menú de Usuario
   toggleUsuarioMenu() {
     this.isUsuarioMenuOpen = !this.isUsuarioMenuOpen;
@@ -523,6 +526,13 @@ export class LayoutComponent implements OnInit,OnDestroy {
     if (id !== 8) {
       this.isTransaccionesMenuOpen = false;
     }
+    if (id !== 9) {
+      this.isGarantiasMenuOpen = false;
+    }
+  }
+  toggleGarantiasMenu() {
+    this.isGarantiasMenuOpen = !this.isGarantiasMenuOpen;
+    this.toggleCloseMenu(9);
   }
   public timeout() {
     console.log('TIMEOUT EJECUTADO', new Date());
@@ -963,9 +973,9 @@ this.userIdle.onTimeout().subscribe(() => {
             } else if (element.IdModulo === 76) {
               this.InformeClientes = true;
               this.InformeClientesModel = element;
-            } else if (element.IdModulo === 82) {
-              this.InformeAhorros = true;
-              this.InformeAhorrosModel = element;
+            } else if (element.IdModulo === 93) {
+              this.InformeGeneral = true;
+              this.InformGeneralModel = element;
             } else if (element.IdModulo === 79) {
               this.LogAuditoria = true;
               this.LogAuditoriaModel = element;
@@ -982,6 +992,9 @@ this.userIdle.onTimeout().subscribe(() => {
             } else if (element.IdModulo === 41) {
               this.DiferenciasSaldos = true;
               this.DiferenciasSaldosModel = element;
+            } else if (element.IdModulo === 92) {
+              this.ConsolidarInformes = true;
+              this.ConsolidarInformesModel = element;
             }
             /* Fin utilidades */
 

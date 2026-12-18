@@ -37,7 +37,6 @@
 }
 
 .scroll-thin {
-  /* overflow: auto; */
   scrollbar-width: thin;
   scrollbar-color: rgb(156 163 175) transparent;
 

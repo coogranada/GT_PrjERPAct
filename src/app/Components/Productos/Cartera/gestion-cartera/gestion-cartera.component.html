@@ -876,7 +876,7 @@
                             <form class="mb-3" [formGroup]="insolvenciaForm">
                                 <div class="row">
 
-                                    <div class="col-sm-3">
+                                    <div class="col-sm-4">
                                         <div class="form-group">
                                             <label class="textNegrilla"> Instancia: </label>
                                             <span class="grande">*</span>
@@ -889,7 +889,7 @@
                                             </select>
                                         </div>
                                     </div>
-                                    <div class="col-sm-3">
+                                    <div class="col-sm-4">
                                         <div class="form-group">
                                             <label class="textNegrilla"> Causal: </label>
                                             <span class="grande"> *</span>
@@ -920,13 +920,13 @@
                                               *ngFor="let item of tiposSeguimientoInsolvencia"
                                               [value]="item.intTipoSeguimiento">
                                             
-                                              {{
-                                                item.intTipoSeguimiento === 9
-                                                  ? item.strDescripcion
-                                                  : obtenerNumeroVisualSeguimiento(item.intTipoSeguimiento) +
-                                                    ' ' +
-                                                    item.strDescripcion
-                                              }}
+                                                {{
+                                                    item.intTipoSeguimiento === 9
+                                                    ? item.strDescripcion
+                                                    : obtenerNumeroVisualDetalle(item.intTipoSeguimiento) +
+                                                      ' ' +
+                                                      item.strDescripcion
+                                                }}
                                             
                                             </option>
                                             
@@ -989,7 +989,7 @@
                                                 class="form-control"
                                                 formControlName="FechaNotificacion"
                                                 [max]="fechaMaxima"
-                                                [min]="fechaMinima">
+                                                [min]="obtenerFechaMinimaInsolvencia(2)">
                                 
                                             <span
                                                 class="help-block validationSpan"
@@ -1009,6 +1009,11 @@
                                                 {{ mensajes.FECHA_MENOR_PERMITIDA }}
                                             </span>
                                         
+                                            <span class="help-block validationSpan"
+                                                *ngIf="insolvenciaForm.get('FechaNotificacion')?.touched &&
+                                                       insolvenciaForm.get('FechaNotificacion')?.errors?.['fechaAnteriorAdmision']">
+                                                La fecha no puede ser menor a la fecha de admisión.
+                                            </span>                                            
                                         </div>
                                     </div>
                                 
@@ -1028,7 +1033,7 @@
                                                 class="form-control"
                                                 formControlName="FechaInicioNegociacion"
                                                 [max]="fechaMaxima"
-                                                [min]="fechaMinima">
+                                                [min]="obtenerFechaMinimaInsolvencia(3)">
 
                                             <span
                                                 class="help-block validationSpan"
@@ -1047,10 +1052,59 @@
                                                 ">
                                                 {{ mensajes.FECHA_MENOR_PERMITIDA }}
                                             </span>
+                                            
+                                            <span class="help-block validationSpan"
+                                                *ngIf="insolvenciaForm.get('FechaInicioNegociacion')?.touched &&
+                                                       insolvenciaForm.get('FechaInicioNegociacion')?.errors?.['fechaAnteriorAdmision']">
+                                                La fecha de inicio de negociación no puede ser menor a la fecha de admisión.
+                                            </span>
+                                            
+                                            <span class="help-block validationSpan"
+                                                *ngIf="insolvenciaForm.get('FechaInicioNegociacion')?.touched &&
+                                                       insolvenciaForm.get('FechaInicioNegociacion')?.errors?.['fechaAnteriorNotificacion']">
+                                                La fecha de inicio de negociación no puede ser menor a la fecha de notificación.
+                                            </span>                                            
                                         
+                                            <span class="help-block validationSpan"
+                                                *ngIf="insolvenciaForm.get('FechaInicioNegociacion')?.touched &&
+                                                       insolvenciaForm.get('FechaInicioNegociacion')?.errors?.['fechaAnteriorNegociacion']">
+                                                La fecha no puede ser anterior a la última negociación registrada.
+                                            </span>
                                         </div>
                                     </div>
                                 
+                                </div>
+                                <!-- FRACASO NEGOCIACION -->
+                                <div class="row" *ngIf="insolvenciaForm.get('IdTipoSeguimiento')?.value == 10">
+                                    <div class="col-sm-4">
+                                        <div class="form-group">
+                                            <label>Fecha fracaso de la negociación:</label>
+                                            <span class="grande">*</span>
+                                        
+                                            <input type="date" class="form-control"
+                                                formControlName="FechaFracasoNegociacion"
+                                                [max]="fechaMaxima"
+                                                [min]="obtenerFechaMinimaInsolvencia(10)">
+
+                                            <span class="help-block validationSpan"
+                                                *ngIf="insolvenciaForm.get('FechaFracasoNegociacion')?.touched &&
+                                                       insolvenciaForm.get('FechaFracasoNegociacion')?.errors?.['fechaMayorActual']">
+                                                {{ mensajes.FECHA_MAYOR_ACTUAL }}
+                                            </span>
+                                        
+                                            <span class="help-block validationSpan"
+                                                *ngIf="insolvenciaForm.get('FechaFracasoNegociacion')?.touched &&
+                                                       insolvenciaForm.get('FechaFracasoNegociacion')?.errors?.['fechaMenorPermitida']">
+                                                {{ mensajes.FECHA_MENOR_PERMITIDA }}
+                                            </span>
+
+                                            <span class="help-block validationSpan"
+                                                *ngIf="insolvenciaForm.get('FechaFracasoNegociacion')?.touched &&
+                                                       insolvenciaForm.get('FechaFracasoNegociacion')?.errors?.['fechaAnteriorNegociacion']">
+                                                La fecha de fracaso no puede ser anterior a la última negociación registrada.
+                                            </span>
+                                        </div>
+                                    </div>
                                 </div>                                
                                 <!-- APROBACION ACUERDO -->
                                 <div class="row"
@@ -3254,11 +3308,7 @@
                                                     
                                                     </tr>
                                                 
-                                                    <tr
-                                                        *ngIf="
-                                                            detalleAcuerdo &&
-                                                            detalleAcuerdo.lngIdSeguimiento === item.lngIdSeguimiento
-                                                        "
+                                                    <tr *ngIf=" detalleAcuerdo && detalleAcuerdo.lngIdSeguimiento === item.lngIdSeguimiento "
                                                         class="fila-detalle">
 
                                                         <td colspan="7">

@@ -50,6 +50,22 @@
 }
 
 
+.d-flex {
+  display: flex;
+}
+
+.flex-a-center {
+  align-items: center;
+}
+
+.flex-j-center {
+  justify-content: center;
+}
+
+.ml-auto {
+  margin-left: auto;
+}
+
 .radio-custom {
   display: flex;
   align-items: center;

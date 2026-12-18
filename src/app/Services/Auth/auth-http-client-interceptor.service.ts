@@ -38,27 +38,24 @@ export class AuthHttpClientInterceptorService implements HttpInterceptor {
 
     const skipError = req.url.includes('skipErrorHandling=true');
     const rawError = req.url.includes('rawError=true');
-    return next.handle(authRequest).pipe(
 
-      map(event => {
-        if (!(event instanceof HttpResponse))
-          return event;
-        if (!event.body)
-          return event;
-        if (!event.body.payload)
-          return event;
+    // Helper para desencriptar respuestas exitosas (incluyendo reintentos)
+    const decryptResponse = (event: HttpEvent<any>): HttpEvent<any> => {
+      if (event instanceof HttpResponse && event.body?.payload) {
         const body = this.encryption.decrypt(event.body.payload);
-        return event.clone({
-          body
-        });
-      }),
+        return event.clone({ body });
+      }
+      return event;
+    };
+
+    return next.handle(authRequest).pipe(
+      map(event => decryptResponse(event)),
 
       catchError((err: any) => {
         if (err.status == 401) {
           const esRefresh = req.url.toLowerCase().includes('refreshtoken');
 
-          // Si el propio endpoint de refresh devolvió 401
-          // significa que la sesión terminó definitivamente
+          // 1. Si el propio endpoint de refresh devolvió 401
           if (esRefresh) {
             this.isRefreshing = false;
             this.refreshTokenSubject.next(null);
@@ -66,10 +63,8 @@ export class AuthHttpClientInterceptorService implements HttpInterceptor {
 
             Swal.fire({
               title: 'Advertencia',
-              text: '',
               html: 'Su sesión ha caducado.',
               icon: 'warning',
-              showCancelButton: false,
               confirmButtonText: 'Aceptar',
               confirmButtonColor: 'rgb(13,165,80)',
               allowOutsideClick: false,
@@ -79,8 +74,7 @@ export class AuthHttpClientInterceptorService implements HttpInterceptor {
             return throwError(() => err);
           }
 
-          // Si otra petición ya está renovando el token,
-          // esperamos a que termine y reutilizamos el nuevo token
+          // 2. Si otra petición ya está renovando el token, esperamos
           if (this.isRefreshing) {
             return this.refreshTokenSubject.pipe(
               filter(token => token !== null),
@@ -89,7 +83,10 @@ export class AuthHttpClientInterceptorService implements HttpInterceptor {
                 const retryRequest = req.clone({
                   setHeaders: { Authorization: `Bearer ${token}` }
                 });
-                return next.handle(retryRequest);
+                // Desencriptamos también la respuesta del reintento
+                return next.handle(retryRequest).pipe(
+                  map(event => decryptResponse(event))
+                );
               })
             );
           }
@@ -101,39 +98,44 @@ export class AuthHttpClientInterceptorService implements HttpInterceptor {
           }
 
           this.isRefreshing = true;
-          // Indicamos que el refresh comenzó
           this.refreshTokenSubject.next(null);
 
-          return this.loginService
-            .RefreshToken(refreshToken)
-            .pipe(
-              switchMap(response => {
-                
-                StorageSecurity.saveItem('token', response.token);
+          return this.loginService.RefreshToken(refreshToken).pipe(
+            // Este catchError SOLO atrapa errores propios del RefreshToken
+            catchError(refreshError => {
+              this.refreshTokenSubject.next(null);
+              this.Security.GoLogin();
+              return throwError(() => refreshError);
+            }),
 
-                // Despierta las peticiones que estaban esperando
-                this.refreshTokenSubject.next(response.token);
-
-                const retryRequest = req.clone({
-                  setHeaders: { Authorization: `Bearer ${response.token}` }
-                });
-
-                return next.handle(retryRequest);
-              }),
-
-              catchError(refreshError => {
-                this.refreshTokenSubject.next(null);
+            // Si el refresh tuvo éxito, reintentamos la petición original
+            switchMap(response => {
+              // Verifica que response.token exista antes de guardar
+              if (!response?.token) {
                 this.Security.GoLogin();
-                return throwError(() => refreshError);
-              }),
+                return throwError(() => new Error('Token inválido en refresh'));
+              }
 
-              finalize(() => {
-                this.isRefreshing = false;
-              })
-            );
+              StorageSecurity.saveItem('token', response.token);
+              this.refreshTokenSubject.next(response.token);
+
+              const retryRequest = req.clone({
+                setHeaders: { Authorization: `Bearer ${response.token}` }
+              });
+
+              // Desencriptamos la respuesta del reintento y manejamos errores normales
+              return next.handle(retryRequest).pipe(
+                map(event => decryptResponse(event))
+              );
+            }),
+
+            finalize(() => {
+              this.isRefreshing = false;
+            })
+          );
         }
 
-
+        // Manejo de otros errores (400, 500, etc.)
         if (skipError) {
           return throwError(() => err.error);
         }
@@ -147,6 +149,7 @@ export class AuthHttpClientInterceptorService implements HttpInterceptor {
           return throwError(() => err.error);
         }
         return throwError(() => new Error('Error en la solicitud HTTP', err.error));
-      }));
+      })
+    );
   }
 }

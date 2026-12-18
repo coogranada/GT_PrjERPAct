@@ -37,7 +37,7 @@ import { LogLogGeneralesComponent } from '../Components/Informes/log-auditoria/l
 import { LogGestionClientesComponent } from '../Components/Informes/log-auditoria/log-gestion-clientes/log-gestion-clientes.component';
 import { LogMisProductosComponent } from '../Components/Informes/log-auditoria/log-mis-productos/log-mis-productos.component';
 import { LogProductosVirtualesComponent } from '../Components/Informes/log-auditoria/log-productos-virtuales/log-productos-virtuales.component';
-import { InformeAhorrosComponent } from '../Components/Informes/Informe-ahorros/informe-ahorros/informe-ahorros.component';
+import { InformeGeneralComponent } from '../Components/Informes/Informe-ahorros/informe-ahorros/informe-ahorros.component';
 import { ShareComponentModule } from './share-component.module';
 import { RadicadoDetalleComponent } from '../Components/Informes/mi-lista-productos/Tabs/radicados/radicado-detalle/radicado-detalle.component';
 import { InformePersonasNaturalesComponent } from '../Components/Informes/informe-clientes/informe-personas-naturales/informe-personas-naturales/informe-personas-naturales.component';
@@ -68,7 +68,7 @@ import { LogGestionCarteraComponent } from '../Components/Informes/log-auditoria
     SegurosTabComponent,
     UtilidadesTabComponent,
     InformeClientesComponent,
-    InformeAhorrosComponent,
+    InformeGeneralComponent,
     InformePersonasNaturalesComponent,
     InformePersonasJuridicasComponent,
     InformeClientesNaturalesComponent,

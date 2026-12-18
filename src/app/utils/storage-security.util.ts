@@ -2,13 +2,13 @@ import * as CryptoJS from 'crypto-js';
 
 export class StorageSecurity {
 
-    private static SECRET = '';
+  // private static SECRET = '';
 
-  static setSecret(secret: string): void {
-    this.SECRET = secret;
-  }
+  // static setSecret(secret: string): void {
+  //   this.SECRET = secret;
+  // }
 
-  // private static readonly SECRET = 'APP_STORAGE_2026';
+  private static readonly SECRET = 'APP_STORAGE_2026';
 
   static encrypt(data: any): string {
 

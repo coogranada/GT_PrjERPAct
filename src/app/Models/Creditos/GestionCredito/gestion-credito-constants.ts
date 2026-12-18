@@ -73,3 +73,22 @@ export const periodosCompatiblesValidator: ValidatorFn = (
     return null;
 };
 
+export const CANALES_CONTACTO = {
+    1: 'Correo electrónico',
+    2: 'Mensaje de texto',
+    3: 'Whatsapp',
+    4: 'Teléfono personal',
+    5: 'Teléfono celular',
+    6: 'Visita domiciliaria',
+    7: 'Notificación escrita a la dirección de domicilio',
+} as const;
+
+export const CANALES_CONTACTO_IDS: Record<string, number> = {
+    canalCorreo: 1,
+    canalMensajeTexto: 2,
+    canalWhatsapp: 3,
+    canalTelPersonal: 4,
+    canalTelCelular: 5,
+    canalVisita: 6,
+    canalNotificacion: 7,
+};

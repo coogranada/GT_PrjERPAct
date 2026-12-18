@@ -2,50 +2,45 @@
 
 
     <div class="row row-margin">
-        <app-input-busqueda #inputBusquedaProducto label="Producto" [requerido]="true" titulo="Productos"
-            [codigoControl]="negF.idProducto" [descripcionControl]="negF.producto" [columns]="columnasBusquedaProducto"
-            codigoField="idProducto" descripcionField="descripcionProducto"
-            [buscarPorCodigoObs]="buscarProductosPorCodigo" [buscarPorDescripcionObs]="buscarProductosPorNombre"
-            (selected)="onProductoSeleccionado($event)" [disabled]="productoBtnDisabled"
-            [mensajeNoEncontrado]="mensajeProductoNoEncontrado" [permitirBusquedaVacia]="true" />
+        <div>
+            <app-input-busqueda #inputBusquedaProducto label="Producto" [requerido]="true" titulo="Productos"
+                [codigoControl]="negF.idProducto" [descripcionControl]="negF.producto"
+                [columns]="columnasBusquedaProducto" codigoField="idProducto" descripcionField="descripcionProducto"
+                [buscarPorCodigoObs]="buscarProductosPorCodigo" [buscarPorDescripcionObs]="buscarProductosPorNombre"
+                (selected)="onProductoSeleccionado($event)" [disabled]="productoBtnDisabled"
+                [mensajeNoEncontrado]="mensajeProductoNoEncontrado" [permitirBusquedaVacia]="true">
+
+                @if(negF.idProducto.touched && (negF.idProducto.hasError('required') ||
+                negF.producto.hasError('required'))) {
+                <div error class="help-block">Campo obligatorio.</div>
+                }
+
+            </app-input-busqueda>
+        </div>
 
 
-        <!-- <div class="col-xs-12 col-lg-4">
-            <div>
-                <label for="linea" class="textNegrilla">Linea:</label>
-                <span class="text-danger"> *</span>
-            </div>
-            <div class="row">
-                <div class="col-xs-2 col-lg-2">
-                    <input type="text" id="linea" class="form-control" formControlName="idLinea" appSoloNumero>
-                </div>
-                <div class="col-xs-7 col-lg-7">
-                    <input type="text" class="form-control" formControlName="linea">
-                </div>
-                <div class="col-xs-1 col-lg-1">
-                    <button type="button" class="btn Gt-btn-verde btn-icon" [disabled]="lineaBtnDisabled">
-                        <i class="icon-search4"></i>
-                    </button>
-                </div>
-            </div>
-        </div> -->
 
         <app-input-busqueda label="Linea" [requerido]="true" titulo="Lineas" [codigoControl]="negF.idLinea"
             [descripcionControl]="negF.linea" [columns]="columnasBusquedaLinea" codigoField="idLinea"
             descripcionField="linea" [buscarPorCodigoObs]="buscarLineasPorCodigo"
             [buscarPorDescripcionObs]="buscarLineasPorNombre" (selected)="onLineaSeleccionada($event)"
             [disabled]="lineaBtnDisabled" [mensajeNoEncontrado]="mensajeLineaNoEncontrada"
-            [permitirBusquedaVacia]="true" />
+            [permitirBusquedaVacia]="true">
+
+            @if(negF.idLinea.touched && (negF.idLinea.hasError('required') || negF.linea.hasError('required'))) {
+            <div error class="help-block">Campo obligatorio.</div>
+            }
+        </app-input-busqueda>
 
         <div class="col-xs-12 col-lg-3">
             <div>
-                <label for="sistema" class="textNegrilla">Sistema:</label>
+                <label for="selectSistema" class="textNegrilla">Sistema:</label>
                 <span class="text-danger"> *</span>
             </div>
             <div class="row">
                 <div class="col-xs-9 col-lg-12">
                     @if(mostrarSelectSistemas) {
-                    <select id="sistema" formControlName="selectSistema" class="form-control">
+                    <select id="selectSistema" formControlName="selectSistema" class="form-control">
                         <option [ngValue]="null">-- Seleccione --</option>
                         @for (sis of sistemas; track sis.id) {
                         <option [ngValue]="sis.id">
@@ -53,6 +48,9 @@
                         </option>
                         }
                     </select>
+                    @if(negF.selectSistema.touched && (negF.selectSistema.hasError('required'))) {
+                    <div error class="help-block">Campo obligatorio.</div>
+                    }
                     } @else {
                     <input type="text" id="sistema" class="form-control" formControlName="sistema">
                     }
@@ -66,54 +64,23 @@
     <div class="row row-margin">
         <div class="col-lg-3">
             <div>
-                <label for="periodoInteres" class="textNegrilla">Periodo de pago interes:</label>
-                <span class="text-danger"> *</span>
-            </div>
-            <div class="row">
-                <div class="col-xs-9 col-lg-12">
-                    @if(mostrarSelectPerInteres) {
-                    <select id="periodoInteres" formControlName="selectPeriodoInteres" class="form-control">
-                        <option [ngValue]="null">-- Seleccione --</option>
-                        @for (periodo of periodosInteresValidos; track periodo.IdFrecuenciaPago) {
-                        <option [ngValue]="periodo.IdFrecuenciaPago">
-                            {{ periodo.DescripcionFrecuenciaPago }}
-                        </option>
-                        }
-                    </select>
-                        @if(formNegociacion.errors?.['interesMayorQueCapital']) {
-                            <span class="help-block">El período de pago de intereses no puede ser mayor que el período de pago de capital.</span>
-                        }
-
-                        @else if(formNegociacion.errors?.['periodoNoEsMultiplo']) {
-                            <span class="help-block">El período de pago de intereses debe ser una subdivisión exacta del período de pago de capital.</span>
-                        }
-                    } @else {
-
-                    <input type="text" id="periodoInteres" class="form-control" formControlName="periodoInteres">
-                    }
-
-                </div>
-
-            </div>
-        </div>
-        <div class="col-lg-1"></div>
-
-        <div class="col-lg-3">
-            <div>
-                <label for="periodoCapital" class="textNegrilla">Periodo de pago capital:</label>
+                <label for="selectPeriodoCapital" class="textNegrilla">Periodo de pago capital:</label>
                 <span class="text-danger"> *</span>
             </div>
             <div class="row">
                 <div class="col-xs-9 col-lg-12">
                     @if(mostrarSelectPerCapital) {
-                        <select id="periodoCapital" formControlName="selectPeriodoCapital" class="form-control">
-                            <option [ngValue]="null">-- Seleccione --</option>
-                            @for (periodo of periodosPago; track periodo.IdFrecuenciaPago) {
-                            <option [ngValue]="periodo.IdFrecuenciaPago">
-                                {{ periodo.DescripcionFrecuenciaPago }}
-                            </option>
-                            }
-                        </select>
+                    <select id="selectPeriodoCapital" formControlName="selectPeriodoCapital" class="form-control">
+                        <option [ngValue]="null">-- Seleccione --</option>
+                        @for (periodo of periodosPago; track periodo.IdFrecuenciaPago) {
+                        <option [ngValue]="periodo.IdFrecuenciaPago">
+                            {{ periodo.DescripcionFrecuenciaPago }}
+                        </option>
+                        }
+                    </select>
+                    @if(negF.selectPeriodoCapital.touched && (negF.selectPeriodoCapital.hasError('required'))) {
+                    <div error class="help-block">Campo obligatorio.</div>
+                    }
                     } @else {
 
                     <input type="text" id="periodoCapital" class="form-control" formControlName="periodoCapital">
@@ -129,7 +96,49 @@
 
         <div class="col-lg-3">
             <div>
-                <label for="formaPago" class="textNegrilla">Forma de pago:</label>
+                <label for="selectPeriodoInteres" class="textNegrilla">Periodo de pago interes:</label>
+                <span class="text-danger"> *</span>
+            </div>
+            <div class="row">
+                <div class="col-xs-9 col-lg-12">
+                    @if(mostrarSelectPerInteres) {
+                    <select id="selectPeriodoInteres" formControlName="selectPeriodoInteres" class="form-control">
+                        <option [ngValue]="null">-- Seleccione --</option>
+                        @for (periodo of periodosInteresValidos; track periodo.IdFrecuenciaPago) {
+                        <option [ngValue]="periodo.IdFrecuenciaPago">
+                            {{ periodo.DescripcionFrecuenciaPago }}
+                        </option>
+                        }
+                    </select>
+
+                    @if(formNegociacion.errors?.['interesMayorQueCapital']) {
+                    <span class="help-block">El período de pago de intereses no puede ser mayor que el período de pago
+                        de capital.</span>
+                    }
+
+                    @else if(formNegociacion.errors?.['periodoNoEsMultiplo']) {
+                    <span class="help-block">El período de pago de intereses debe ser una subdivisión exacta del período
+                        de pago de capital.</span>
+                    }
+
+                    @else if(negF.selectPeriodoInteres.touched && (negF.selectPeriodoInteres.hasError('required'))) {
+                    <div error class="help-block">Campo obligatorio.</div>
+                    }
+                    } @else {
+
+                    <input type="text" id="periodoInteres" class="form-control" formControlName="periodoInteres">
+                    }
+
+                </div>
+
+            </div>
+        </div>
+        <div class="col-lg-1"></div>
+
+
+        <div class="col-lg-3">
+            <div>
+                <label for="selectFormaPago" class="textNegrilla">Forma de pago:</label>
                 <span class="text-danger"> *</span>
             </div>
             <div class="row">
@@ -143,6 +152,9 @@
                         </option>
                         }
                     </select>
+                    @if(negF.selectFormaPago.touched && (negF.selectFormaPago.hasError('required'))) {
+                    <div error class="help-block">Campo obligatorio.</div>
+                    }
                     } @else {
                     <input type="text" id="formaPago" class="form-control" formControlName="formaPago">
                     }
@@ -150,7 +162,7 @@
                 </div>
             </div>
         </div>
-        
+
     </div>
 
     <div class="row row-margin">
@@ -163,6 +175,16 @@
                 <div class="col-xs-9 col-lg-12">
                     <input type="text" id="monto" class="form-control text-right" formControlName="monto"
                         appMonedaDirectiva>
+
+                    @if(negF.monto.touched && (negF.monto.hasError('required'))) {
+                    <div error class="help-block">Campo obligatorio.</div>
+                    }
+
+                    @else if(negF.monto.hasError('min') || negF.monto.hasError('max')) {
+                    <span class="help-block">Monto mínimo: {{ montoMinimo | number:'1.2-2' }} <br> Monto máximo: {{
+                        montoMaximo | number:'1.2-2' }}
+                    </span>
+                    }
                 </div>
             </div>
         </div>
@@ -178,13 +200,19 @@
                 <div class="col-xs-9 col-lg-12">
                     <input type="text" id="plazo" class="form-control" formControlName="plazo" appSoloNumero
                         maxlength="4">
-                    @if(negF.selectSistema.value && esCuotaVariable(negF.selectSistema.value) && negF.plazo.value && periodoInteresMeses > 1) {
-                        <span class="help-block-grey">Equivale a {{ negF.plazo.value * periodoInteresMeses }} meses</span>
+                    @if(negF.selectSistema.value && esCuotaVariable(negF.selectSistema.value) && negF.plazo.value &&
+                    periodoInteresMeses() > 1) {
+                    <span class="help-block-grey">Equivale a {{ plazoEnMeses() }} meses</span>
                     }
 
                     @if(negF.plazo.hasError('min') || negF.plazo.hasError('max')) {
                     <span class="help-block">Plazo mínimo: {{ plazoMinimo }} <br> Plazo máximo: {{ plazoMaximo }}</span>
                     }
+
+                    @else if(negF.plazo.touched && (negF.plazo.hasError('required'))) {
+                    <div error class="help-block">Campo obligatorio.</div>
+                    }
+
                 </div>
             </div>
 
@@ -192,13 +220,21 @@
 
         <div class="col-lg-1 col-lg-1-5">
             <div>
-                <label for="diasGracia" class="textNegrilla">Días gracia:<span class="text-danger">*</span></label>
+                <label for="diasGracia" class="textNegrilla txtNoWrap">Periodo gracia:<span
+                        class="text-danger">*</span></label>
 
             </div>
             <div class="row">
                 <div class="col-xs-9 col-lg-12">
                     <input type="text" id="diasGracia" class="form-control" formControlName="periodoGracia"
                         appSoloNumero maxlength="4">
+                    @if(negF.periodoGracia.hasError('max')) {
+                    <span class="help-block">Periodo máximo: {{ (lineaSeleccionada?.diasGracia ?? 0) / 30 }}</span>
+                    }
+
+                    @if(!esPerGraciaMenorAlPlazo) {
+                    <span class="help-block">Periodo de gracia debe ser menor al plazo.</span>
+                    }
                 </div>
             </div>
         </div>
@@ -207,20 +243,22 @@
 
         <div class="col-lg-4">
             <div>
-                <label for="garantia" class="textNegrilla">Garantía:</label>
+                <label for="selectGarantia" class="textNegrilla">Garantía:</label>
                 <span class="text-danger"> *</span>
             </div>
-
 
             <div class="row">
                 <div class="col-xs-9 col-lg-9">
                     @if(mostrarSelectGarantia) {
-                    <select id="garantia" class="form-control" formControlName="selectGarantia">
+                    <select id="selectGarantia" class="form-control" formControlName="selectGarantia">
                         <option [ngValue]="null">-- Seleccione --</option>
                         @for (gar of garantiasValidas; track gar.id) {
                         <option [ngValue]="gar.id">{{ gar.descripcion }}</option>
                         }
                     </select>
+                    @if(negF.selectGarantia.touched && (negF.selectGarantia.hasError('required'))) {
+                    <div error class="help-block">Campo obligatorio.</div>
+                    }
                     } @else {
                     <input type="text" id="garantia" class="form-control" formControlName="garantia">
 
@@ -238,8 +276,7 @@
                 @if(mostrarModalGarantias) {
                 <app-cambiar-garantias-modal [tituloModal]="'Garantias'" [moduloInvocacion]="Modulo.GestionCredito"
                     [textoBotonConfirmar]="'Guardar'" #modalGarantias [datosCuenta]="datosCuenta"
-                    [SaldoCapital]="negF.monto.value ?? 0"
-                    [listGarantiasDisponiblesDeudor]="listGarantiasDisponiblesDeudor"
+                    [SaldoCapital]="+negF.monto.value" [listGarantiasDisponiblesDeudor]="listGarantiasDisponiblesDeudor"
                     [listGarantiasDisponiblesCodeudor]="[]"
                     [garantiasCompartidasBackendInput]="garantiasCompartidasBackend"
                     [garantiasRealesAsignadasInput]="garantiasRealesAsignadas"
@@ -253,33 +290,24 @@
     </div>
 
     <div class="row row-margin">
-        <!-- <div class="col-lg-4">
-                <div>
-                    <label for="tipoGarantia" class="textNegrilla">Tipo de garantía:</label>
-                    <span class="text-danger"> *</span>
-                </div>
-                <div class="row">
-                    <div class="col-xs-2 col-lg-2">
-                        <input type="text" id="tipoGarantia" class="form-control" formControlName="idTipoGarantia"
-                            appSoloNumero>
-                    </div>
-                    <div class="col-xs-7 col-lg-7">
-                        <input type="text" class="form-control" formControlName="tipoGarantia">
-                    </div>
-                    <div class="col-xs-1 col-lg-1">
-                        <button type="button" class="btn Gt-btn-verde btn-icon" [disabled]="tipoGarantiaBtnDisabled">
-                            <i class="icon-search4"></i>
-                        </button>
-                    </div>
-                </div>
-            </div> -->
-    
         <app-input-busqueda label="Tipo de garantía" [requerido]="true" titulo="Tipos garantías"
-            [codigoControl]="negF.idTipoGarantia" [descripcionControl]="negF.tipoGarantia" [columns]="columnasBusquedaTipoGarantia"
-            codigoField="idTipoGarantia" descripcionField="tipoGarantia" [buscarPorCodigoObs]="buscarTiposGarantiasPorCodigo"
+            [codigoControl]="negF.idTipoGarantia" [descripcionControl]="negF.tipoGarantia"
+            [columns]="columnasBusquedaTipoGarantia" codigoField="idTipoGarantia" descripcionField="tipoGarantia"
+            [buscarPorCodigoObs]="buscarTiposGarantiasPorCodigo"
             [buscarPorDescripcionObs]="buscarTiposGarantiasPorNombre" (selected)="onTipoGarantiaSeleccionada($event)"
-            [disabled]="tipoGarantiaBtnDisabled" [permitirBusquedaVacia]="true" />
-    
+            [disabled]="tipoGarantiaBtnDisabled" [permitirBusquedaVacia]="true">
+
+            @if(negF.idTipoGarantia.touched && (negF.idTipoGarantia.hasError('required') ||
+            negF.tipoGarantia.hasError('required'))) {
+            <div error class="help-block">Campo obligatorio.</div>
+            }
+
+            @if(esModoEdicion && idTipoGarantia() && garantiaSeleccionada() && esTipoGarantiaInvalidaPlazo()) {
+            <div error class="help-block">Garantía no es compatible con el plazo.</div>
+            }
+
+        </app-input-busqueda>
+
         <div class="col-lg-4">
             <div>
                 <label for="asesor" class="textNegrilla">Asesor:</label>
@@ -294,15 +322,18 @@
                 </div>
             </div>
         </div>
+        @if(negF.idAsesor.hasError('required') || negF.nombreAsesor.hasError('required')) {
+        <div error class="help-block">Campo obligatorio.</div>
+        }
 
         <div class="col-lg-1"></div>
 
-        <app-input-busqueda label="Asesor Externo" [requerido]="true" titulo="Asesor Externo"
-            [codigoControl]="negF.idAsesorExterno" [descripcionControl]="negF.nombreAsesorExterno"
-            [columns]="columnasAsesorExterno" codigoField="intIdAsesor" descripcionField="Nombre"
-            [buscarPorCodigoObs]="buscarAsesorExtPorCodigo" [buscarPorDescripcionObs]="buscarAsesorExtPorNombre"
-            (selected)="mapearAsesorExterno($event)" [disabled]="asesorExtBtnDisabled"
-            [mensajeNoEncontrado]="mensajeAsesorExtNoEncontrado" />
+        <app-input-busqueda label="Asesor Externo" titulo="Asesor Externo" [codigoControl]="negF.idAsesorExterno"
+            [descripcionControl]="negF.nombreAsesorExterno" [columns]="columnasAsesorExterno" codigoField="intIdAsesor"
+            descripcionField="Nombre" [buscarPorCodigoObs]="buscarAsesorExtPorCodigo"
+            [buscarPorDescripcionObs]="buscarAsesorExtPorNombre" (selected)="onAsesorExternoMapeado($event)"
+            [disabled]="asesorExtBtnDisabled" [mensajeNoEncontrado]="mensajeAsesorExtNoEncontrado">
+        </app-input-busqueda>
 
     </div>
 
@@ -372,21 +403,35 @@
 
         <div class="col-lg-1"></div>
 
-        <div class="col-xs-3 col-lg-3">
+        @if(esModoEdicion) {
+        <div class="col-xs-3 col-lg-3 d-flex">
             <div class="btn-space"></div>
-            <button class="btn Gt-btn-morado" [disabled]="calcularBtnDisabled" (click)="onClickCalcular()">Calcular</button>
+            <button class="btn Gt-btn-morado" (click)="onClickCalcular()">Calcular</button>
+
+            @if(idOperacion == 43) {
+            <button class="btn Gt-btn-verde ml-10" [disabled]="!calculoVigente"
+                (click)="onClickGuardar()">Guardar</button>
+            }
+
+            @else if(idOperacion == 1) {
+            <button class="btn Gt-btn-verde ml-10" [disabled]="!calculoVigente && !saldosVigentesCambio"
+                (click)="onClickActualizar()">Actualizar</button>
+            }
+
         </div>
+        }
+
 
     </div>
 
-    <div class="scroll-thin">
+    <div class="c-totales scroll-thin">
         <div class="totales txtNoWrap">
             <!-- cards -->
 
             <div class="total-item">
                 <div class="">Valor préstamo</div>
                 <div class="textNegrilla total-item-text">
-                    {{ valorPrestamo | number:'1.2-2' }}
+                    {{ (negF.monto.value || 0) | number:'1.2-2' }}
                 </div>
 
                 <div class="signo-resta icon-minus-circle2"></div>
@@ -397,26 +442,27 @@
             <div class="total-item">
                 <div class="">Deducciones</div>
                 <div class="textNegrilla total-item-text">
-                    {{ deducciones() | number:'1.2-2' }}
+                    {{ totalDeducibles() | number:'1.2-2' }}
                 </div>
 
                 <div class="signo-resta icon-minus-circle2"></div>
             </div>
 
 
-
             <div class="total-item">
-                <div class="">
-                    Otros cobros
-                    <div class="mensajeInfo">
-                        <i class="icon-info22"></i>
-                        <span class="mensajeInfoText">
-                            Unioncoop
-                        </span>
-                    </div>
+                <div class="d-flex flex-a-center">
+                    {{ tipoCobroText() }}
+
+                    @if(esModoEdicion && esUnionCoop()) {
+                    <label class="angular-switch-xs ml-auto" title="Incluir o excluir Unioncoop.">
+                        <input type="checkbox" [checked]="incluyeUnionCoop()" (change)="onToggleOtrosCobros($event)" />
+                        <span class="slider"></span>
+                    </label>
+                    }
+
                 </div>
                 <div class="textNegrilla total-item-text">
-                    0.00
+                    {{ otrosCobros() | number:'1.2-2' }}
                 </div>
                 <div class="signo-resta icon-minus-circle2"></div>
             </div>
@@ -426,7 +472,7 @@
             <div class="total-item">
                 <div class="">Saldo a cancelar</div>
                 <div class="textNegrilla total-item-text">
-                    {{ saldoCancelar() | number:'1.2-2' }}
+                    {{ saldoACancelar() | number:'1.2-2' }}
                 </div>
                 <div class="signo-igual icon-pause"></div>
             </div>
@@ -436,26 +482,25 @@
             <div class="total-item">
                 <div class="">Desembolso</div>
                 <div class="textNegrilla total-item-text text-red">
-                    -{{ desembolso | number:'1.2-2' }}
+                    {{ desembolso() | number:'1.2-2' }}
                 </div>
             </div>
 
             <div class="flip-card" [class.flipped]="isFlipped">
                 <div class="flip-card-inner">
+                    <div class="total-item flip-card-back">
+                        <div>Cuota con deducibles <i class="icon-rotate-ccw2 cursor-pointer ic-rot"
+                                (click)="isFlipped = false"></i></div>
+                        <div class="textNegrilla total-item-text">
+                            {{ totalCuota + totalDeducibles() | number:'1.2-2' }}
+                        </div>
+                    </div>
 
                     <div class="total-item flip-card-front">
                         <div>Cuota sin deducibles <i class="icon-rotate-cw2 cursor-pointer ic-rot"
                                 (click)="isFlipped = true"></i></div>
                         <div class="textNegrilla total-item-text">
                             {{ totalCuota | number:'1.2-2' }}
-                        </div>
-                    </div>
-
-                    <div class="total-item flip-card-back">
-                        <div>Cuota con deducibles <i class="icon-rotate-ccw2 cursor-pointer ic-rot"
-                                (click)="isFlipped = false"></i></div>
-                        <div class="textNegrilla total-item-text">
-                            {{ totalCuota + deducciones() | number:'1.2-2' }}
                         </div>
                     </div>
                 </div>

@@ -1,1 +1,381 @@
-<p>gestion-garantias works!</p>
+<div class="panel panel-white">
+  <div class="panel-body">
+
+    <!-- BÚSQUEDA -->
+
+    <div class="row">
+
+      <!-- NÚMERO DE DOCUMENTO -->
+      <div class="col-xs-12 col-md-4 col-lg-3">
+        <div class="form-group">
+          <label class="textNegrilla" for="numeroDocumento">Número de documento</label>
+
+          <input id="numeroDocumento" name="numeroDocumento" type="text" class="form-control"
+            [(ngModel)]="numeroDocumento" [disabled]="cargando || !!nombreAsociado" autocomplete="off"
+            inputmode="numeric" (input)="normalizarDocumento()" (keyup.enter)="!nombreAsociado && consultarCreditos()">
+        </div>
+      </div>
+
+      <!-- BOTONES -->
+      <div class="col-xs-12 col-md-3 col-lg-2">
+        <div class="form-group grupo-botones-busqueda">
+
+          <div class="botones-busqueda">
+
+            <!-- BUSCAR: solo se muestra antes de cargar el asociado -->
+            <button *ngIf="!nombreAsociado" type="button" class="btn Gt-btn-verde btn-icon legitRipple"
+              [disabled]="cargando || !numeroDocumento.trim()" data-tooltip="Consultar asociado"
+              aria-label="Consultar asociado" (click)="consultarCreditos()">
+
+              <i *ngIf="!cargando" class="icon-search4"></i>
+              <i *ngIf="cargando" class="icon-spinner2 spinner"></i>
+            </button>
+
+            <!-- BORRAR: reemplaza la lupa cuando existe información -->
+            <button *ngIf="nombreAsociado" type="button" class="btn Gt-btn-morado btn-icon legitRipple"
+              [disabled]="cargando" data-tooltip="Limpiar consulta" aria-label="Limpiar consulta" (click)="limpiar()">
+
+              <i class="icon-eraser2"></i>
+            </button>
+
+            <!-- REFRESCAR: permanece visible -->
+            <button *ngIf="nombreAsociado || creditos.length > 0" type="button"
+              class="btn btn-default btn-icon btn-refrescar legitRipple"
+              [disabled]="cargando || !numeroDocumento.trim()" data-tooltip="Actualizar consulta"
+              aria-label="Actualizar consulta" (click)="refrescarConsulta()">
+
+              <i *ngIf="!cargando" class="icon-sync"></i>
+              <i *ngIf="cargando" class="icon-spinner2 spinner"></i>
+            </button>
+
+          </div>
+        </div>
+      </div>
+
+      <!-- ESTADO DE LOS CRÉDITOS -->
+      <div class="col-xs-12 col-md-5 col-lg-7 text-right">
+        <app-toggle-segmentado etiqueta="Estado de los créditos" textoIzquierda="Activos" textoDerecha="Cancelados"
+          colorIzquierda="verde" colorDerecha="morado" tamano="md" [valor]="consultarCancelados" [disabled]="cargando"
+          (valorChange)="cambiarTipoConsulta($event)">
+        </app-toggle-segmentado>
+      </div>
+    </div>
+
+    <!-- INFORMACIÓN DEL ASOCIADO -->
+    <div *ngIf="nombreAsociado" class="row informacion-asociado">
+      <div class="col-xs-12 col-md-6 col-lg-4">
+        <div class="form-group">
+          <label class="textNegrilla" for="nombreAsociado">Nombre del asociado</label>
+
+          <input id="nombreAsociado" type="text" class="form-control" [value]="nombreAsociado" disabled>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+</div>
+
+<!-- CRÉDITOS -->
+<div *ngIf="creditos.length > 0" class="panel panel-white panel-seccion">
+
+  <div class="panel-heading encabezado-tabla">
+    <h6 class="panel-title">Créditos del asociado</h6>
+    <span class="bg-morado contador-registros">{{ creditos.length }}</span>
+  </div>
+
+  <div class="table-responsive scroll-creditos">
+    <table class="table table-hover encabezado-fijo tabla-creditos">
+      <thead>
+        <tr>
+          <th class="columna-seleccion text-center"><strong>Seleccionar</strong></th>
+          <th><strong>Cuenta</strong></th>
+          <th><strong>Línea</strong></th>
+          <th class="text-right"><strong>Saldo deuda</strong></th>
+          <th class="text-center"><strong>Plazo</strong></th>
+          <th><strong>Estado</strong></th>
+          <th class="text-center"><strong>Fecha apertura</strong></th>
+        </tr>
+      </thead>
+
+      <tbody>
+        <tr *ngFor="let credito of creditos" class="fila-seleccionable"
+          [class.tr-selected]="esCreditoSeleccionado(credito)" (click)="seleccionarCredito(credito)">
+
+          <td class="text-center">
+            <input type="radio" name="creditoSeleccionado" [value]="credito.idCuenta"
+              [checked]="esCreditoSeleccionado(credito)" [disabled]="cargandoGarantias" aria-label="Seleccionar crédito"
+              (click)="$event.stopPropagation()" (change)="seleccionarCredito(credito)">
+          </td>
+
+          <td class="cuenta">{{ credito.cuenta }}</td>
+          <td>{{ credito.codigoNombreLinea }}</td>
+
+          <td class="text-right">
+            {{ credito.saldoDeuda | currency:'$':'symbol':'1.2-2' }}
+          </td>
+
+          <td class="text-center">{{ credito.plazo }}</td>
+          <td>{{ credito.estado }}</td>
+          <td class="text-center">{{ credito.fechaApertura | date:'yyyy/MM/dd' }}</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- CARGA -->
+<app-table-skeleton *ngIf="cargandoGarantias" [cantidadTablas]="2" [cantidadColumnas]="9" [cantidadFilas]="6"
+  [mostrarEncabezadoContexto]="true" [mostrarAccionesCentrales]="true" [mostrarResumen]="true"
+  [mostrarBarraProgreso]="true" mensajeCarga="Consultando garantías...">
+</app-table-skeleton>
+
+<!-- GARANTÍAS -->
+<div *ngIf="creditoSeleccionado && !cargandoGarantias" class="panel panel-white panel-seccion">
+
+  <div class="panel-heading credito-actual">
+    <span>Crédito seleccionado:</span>
+    <strong>{{ creditoSeleccionado.cuenta }}</strong>
+    <span class="separador">|</span>
+    <span>{{ creditoSeleccionado.codigoNombreLinea }}</span>
+    <span class="separador">|</span>
+    <strong>{{ creditoSeleccionado.saldoDeuda | currency:'$':'symbol':'1.2-2' }}</strong>
+  </div>
+
+  <div class="panel-body">
+
+    <div class="distribucion-garantias">
+
+      <!-- GARANTÍAS DISPONIBLES -->
+      <div class="panel panel-default panel-garantias">
+
+        <div class="panel-heading encabezado-tabla">
+          <h6 class="panel-title">Garantías disponibles</h6>
+          <span class=" bg-morado contador-registros">
+            {{ garantiasDisponibles.length }}
+          </span>
+        </div>
+
+        <div *ngIf="mensajeGarantiasDisponibles" class="mensaje-tabla">
+          {{ mensajeGarantiasDisponibles }}
+        </div>
+
+        <div *ngIf="garantiasDisponibles.length > 0" class="table-responsive scroll-garantias">
+          <table class="table table-hover encabezado-fijo">
+            <thead>
+              <tr>
+                <th><strong>Tipo garantía</strong></th>
+                <th><strong>Garantía</strong></th>
+                <th><strong>Clase</strong></th>
+                <th><strong>Descripción</strong></th>
+                <th class="text-right"><strong>Valor cobertura</strong></th>
+                <!-- <th class="text-right"><strong>Valor respalda</strong></th> -->
+                <!-- <th class="text-center"><strong>Créditos</strong></th> -->
+                <th class="text-center"><strong>Fecha matrícula</strong></th>
+                <th class="text-center"><strong>Fecha último avalúo</strong></th>
+              </tr>
+            </thead>
+
+            <tbody>
+              <tr *ngFor="let garantia of garantiasDisponibles" class="fila-seleccionable"
+                [class.tr-selected]="esGarantiaDisponibleSeleccionada(garantia)"
+                (click)="seleccionarGarantiaDisponible(garantia)">
+
+                <td>{{ obtenerTipoGarantia(garantia.tipo) }}</td>
+
+                <td>
+                  <span class="garantia-tooltip"
+                    [attr.title]="obtenerTooltipPropietarios(garantia.propietariosGarantia)">
+                    {{ garantia.matricula }}
+                  </span>
+                </td>
+
+                <td>{{ garantia.clase }}</td>
+
+                <td class="descripcion-garantia" [attr.title]="garantia.descripcion">
+                  {{ garantia.descripcion }}
+                </td>
+
+                <td class="text-right">
+                  {{ garantia.cobertura | currency:'$':'symbol':'1.2-2' }}
+                </td>
+
+                <!-- <td class="text-right">
+                    {{ garantia.respalda | currency:'$':'symbol':'1.2-2' }}
+                  </td> -->
+
+                <!-- <td class="text-center">{{ garantia.cantidadCreditos }}</td> -->
+
+                <td class="text-center">
+                  {{
+                  garantia.fechaMatricula
+                  ? (garantia.fechaMatricula | date:'yyyy/MM/dd')
+                  : '-'
+                  }}
+                </td>
+
+                <td class="text-center">
+                  {{
+                  garantia.fechaUltimoAvaluo
+                  ? (garantia.fechaUltimoAvaluo | date:'yyyy/MM/dd')
+                  : '-'
+                  }}
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- ACCIONES -->
+      <div class="acciones-transferencia">
+
+        <button type="button" class="btn Gt-btn-verde btn-icon legitRipple"
+          [disabled]="garantiasDisponibles.length === 0 || consultarCancelados"
+          data-tooltip="Matricular todas las garantías" aria-label="Matricular todas las garantías"
+          (click)="matricularTodas()">
+
+          <i class="icon-forward3"></i>
+        </button>
+
+        <button type="button" class="btn Gt-btn-morado btn-icon legitRipple" [disabled]="!garantiaAsignadaSeleccionada"
+          data-tooltip="Retirar la garantía seleccionada" aria-label="Retirar la garantía seleccionada"
+          (click)="retirarGarantiaSeleccionada()">
+
+          <i class="icon-backward2"></i>
+        </button>
+
+        <button type="button" class="btn Gt-btn-morado btn-icon legitRipple"
+          [disabled]="garantiasAsignadas.length === 0" data-tooltip="Retirar todas las garantías"
+          aria-label="Retirar todas las garantías" (click)="retirarTodasLasGarantias()">
+
+          <i class="icon-backward"></i>
+        </button>
+
+      </div>
+
+      <!-- GARANTÍAS MATRICULADAS -->
+      <div class="panel panel-default panel-garantias">
+
+        <div class="panel-heading encabezado-tabla">
+          <h6 class="panel-title">Garantías matriculadas</h6>
+          <span class="bg-morado contador-registros">
+            {{ garantiasAsignadas.length }}
+          </span>
+        </div>
+
+        <div *ngIf="mensajeGarantiasAsignadas" class="mensaje-tabla">
+          {{ mensajeGarantiasAsignadas }}
+        </div>
+
+        <div *ngIf="garantiasAsignadas.length > 0" class="table-responsive scroll-garantias">
+          <table class="table table-hover encabezado-fijo">
+            <thead>
+              <tr>
+                <th><strong>Tipo garantía</strong></th>
+                <th><strong>Garantía</strong></th>
+                <th><strong>Clase</strong></th>
+                <th><strong>Descripción</strong></th>
+                <th class="text-right"><strong>Valor cobertura</strong></th>
+                <!-- <th class="text-right"><strong>Valor respalda</strong></th> -->
+                <!-- <th class="text-center"><strong>Créditos</strong></th> -->
+                <th class="text-center"><strong>Fecha matrícula</strong></th>
+                <th class="text-center"><strong>Fecha último avalúo</strong></th>
+              </tr>
+            </thead>
+
+            <tbody>
+              <tr *ngFor="let garantia of garantiasAsignadas" class="fila-seleccionable"
+                [class.tr-selected]="esGarantiaAsignadaSeleccionada(garantia)"
+                (click)="seleccionarGarantiaAsignada(garantia)">
+
+                <td>{{ obtenerTipoGarantia(garantia.tipo) }}</td>
+
+                <td>
+                  <span class="garantia-tooltip"
+                    [attr.title]="obtenerTooltipPropietarios(garantia.propietariosGarantia)">
+                    {{ garantia.matricula }}
+                  </span>
+                </td>
+
+                <td>{{ garantia.clase }}</td>
+
+                <td class="descripcion-garantia" [attr.title]="garantia.descripcion">
+                  {{ garantia.descripcion }}
+                </td>
+
+                <td class="text-right">
+                  {{ garantia.cobertura | currency:'$':'symbol':'1.2-2' }}
+                </td>
+
+                <!-- <td class="text-right">
+                    {{ garantia.totalDeuda | currency:'$':'symbol':'1.2-2' }}
+                  </td> -->
+
+                <!-- <td class="text-center">{{ garantia.cantidadCreditos }}</td> -->
+
+                <td class="text-center">
+                  {{
+                  garantia.fechaMatricula
+                  ? (garantia.fechaMatricula | date:'yyyy/MM/dd')
+                  : '-'
+                  }}
+                </td>
+
+                <td class="text-center">
+                  {{
+                  garantia.fechaUltimoAvaluo
+                  ? (garantia.fechaUltimoAvaluo | date:'yyyy/MM/dd')
+                  : '-'
+                  }}
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- RESUMEN -->
+    <div class="row resumen-garantias">
+
+      <div class="col-xs-12 col-sm-4">
+        <div class="form-group">
+          <label class="textNegrilla">Total cobertura</label>
+
+          <input type="text" class="form-control text-center" [value]="totalCobertura | currency:'$':'symbol':'1.2-2'"
+            disabled>
+        </div>
+      </div>
+
+      <div class="col-xs-12 col-sm-4">
+        <div class="form-group">
+          <label class="textNegrilla">Total respaldado</label>
+
+          <input type="text" class="form-control text-center" [value]="totalRespaldado | currency:'$':'symbol':'1.2-2'"
+            disabled>
+        </div>
+      </div>
+
+      <div class="col-xs-12 col-sm-4">
+        <div class="form-group">
+          <label class="textNegrilla">Valor disponible</label>
+
+          <input type="text" class="form-control text-center" [class.valor-negativo]="valorDisponible < 0"
+            [value]="valorDisponible | currency:'$':'symbol':'1.2-2'" disabled>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- DISPONIBILIDAD -->
+    <app-barra-progreso
+      etiqueta="Disponibilidad de garantías"
+      [porcentaje]="porcentajeDisponible"
+      textoProgreso="disponible"
+      [color]="porcentajeDisponible > 25 ? 'verde' : porcentajeDisponible > 5 ? 'amarillo' : 'morado'">
+    </app-barra-progreso>
+
+  </div>
+</div>

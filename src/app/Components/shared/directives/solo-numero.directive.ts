@@ -1,4 +1,5 @@
-import { Directive, ElementRef, HostListener } from '@angular/core';
+import { Directive, ElementRef, HostListener, Optional } from '@angular/core';
+import { NgControl } from '@angular/forms';
 
 @Directive({
   selector: '[appSoloNumero]',
@@ -6,7 +7,7 @@ import { Directive, ElementRef, HostListener } from '@angular/core';
 })
 export class SoloNumeroDirective {
 
-  constructor(private el: ElementRef<HTMLInputElement>) {}
+  constructor(private el: ElementRef<HTMLInputElement>, @Optional() private ngControl: NgControl) {}
 
   @HostListener('input')
   onInput() {
@@ -23,6 +24,10 @@ export class SoloNumeroDirective {
 
     if (originalValue !== cleanedValue) {
       input.value = cleanedValue;
+
+      this.ngControl.control?.setValue(cleanedValue, {
+        emitEvent: false
+      });
 
       // Ajustar el cursor para que no salte al final
       const diff = originalValue.length - cleanedValue.length;

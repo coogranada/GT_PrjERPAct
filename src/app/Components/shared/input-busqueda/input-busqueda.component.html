@@ -1,7 +1,7 @@
 <div class="col-xs-12 col-lg-4">
 
     <div>
-        <label class="textNegrilla">
+        <label class="textNegrilla" [for]="label()">
             {{ label() }}:
         </label>
         @if (requerido()) {
@@ -12,6 +12,7 @@
     <div class="row">
         <div [class]="'col-xs-' + colCodigo() + ' col-lg-' + colCodigo()">
             <input
+                [id]="label()"
                 #codigoInput
                 type="text"
                 class="form-control"
@@ -35,6 +36,8 @@
             </button>
         </div>
     </div>
+    <ng-content select="[error]"></ng-content>
+
     <div #modal class="modal fade">
         <div class="modal-dialog">
             <div class="modal-content">

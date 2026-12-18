@@ -302,7 +302,7 @@
                         </div>
                         <div class="col-xs-10 col-md-8 col-lg-3">
                             <select class="form-control" id="SelectMedioPago" formControlName="IdMedioPago" (change)="SeleccionMedioPago()" [attr.disabled]="BloquearMedioPago">
-                                <option value="9999">-- Seleccione --</option>
+                                <!-- <option value="9999">-- Seleccione --</option> -->
                                 <option *ngFor="let Mediopago of resultMedioPago" [value]="Mediopago.IdMedioPago">
                                 {{Mediopago.Descripcion}}</option>
                             </select>

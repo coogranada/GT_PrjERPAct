@@ -1,0 +1,362 @@
+:host {
+  display: block;
+  width: 100%;
+}
+
+.table-skeleton {
+  width: 100%;
+  margin-top: 20px;
+  pointer-events: none;
+  user-select: none;
+}
+
+.texto-lector-pantalla {
+  position: absolute;
+
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ==============================================================
+   ANIMACIÓN GENERAL
+============================================================== */
+
+.skeleton-elemento {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  background-color: #e5e5e5;
+  border-radius: 2px;
+}
+
+.skeleton-elemento::after {
+  position: absolute;
+  inset: 0;
+
+  content: '';
+
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.7) 50%,
+    transparent 100%
+  );
+
+  transform: translateX(-100%);
+  animation: desplazar-skeleton 1.35s ease-in-out infinite;
+}
+
+@keyframes desplazar-skeleton {
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+/* ==============================================================
+   CONTEXTO SUPERIOR
+============================================================== */
+
+.skeleton-contexto {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+
+  min-height: 40px;
+  margin-bottom: 12px;
+  padding: 9px 12px;
+
+  overflow: hidden;
+
+  background: #fafafa;
+  border: 1px solid #dddddd;
+}
+
+.skeleton-contexto-etiqueta {
+  width: 115px;
+  height: 10px;
+}
+
+.skeleton-contexto-cuenta {
+  width: 135px;
+  height: 11px;
+}
+
+.skeleton-contexto-linea {
+  width: 220px;
+  height: 11px;
+}
+
+.skeleton-contexto-valor {
+  width: 110px;
+  height: 11px;
+}
+
+/* ==============================================================
+   DISTRIBUCIÓN
+============================================================== */
+
+.skeleton-distribucion {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: center;
+  gap: 14px;
+}
+
+.skeleton-distribucion-doble {
+  grid-template-columns:
+    minmax(0, 1fr)
+    58px
+    minmax(0, 1fr);
+}
+
+.skeleton-distribucion-triple {
+  grid-template-columns:
+    minmax(0, 1fr)
+    minmax(0, 1fr)
+    minmax(0, 1fr);
+}
+
+.skeleton-panel {
+  min-width: 0;
+  overflow: hidden;
+  background: #ffffff;
+  border: 1px solid #dddddd;
+}
+
+.skeleton-titulo-panel {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  min-height: 36px;
+  padding: 8px 12px;
+
+  background: #f5f5f5;
+  border-bottom: 1px solid #dddddd;
+}
+
+.skeleton-titulo {
+  width: 155px;
+  height: 11px;
+}
+
+.skeleton-contador {
+  width: 24px;
+  height: 20px;
+  border-radius: 10px;
+}
+
+/* ==============================================================
+   TABLA
+============================================================== */
+
+.skeleton-contenedor-tabla {
+  height: 340px;
+  overflow: hidden;
+  background: #ffffff;
+}
+
+.skeleton-fila {
+  display: grid;
+  align-items: center;
+  gap: 12px;
+
+  min-width: 940px;
+  min-height: 49px;
+  padding: 9px 10px;
+
+  border-bottom: 1px solid #eeeeee;
+}
+
+.skeleton-encabezado-tabla {
+  min-height: 41px;
+  background: #ffffff;
+  border-bottom: 2px solid #dddddd;
+}
+
+.skeleton-celda-encabezado {
+  width: 82%;
+  height: 9px;
+}
+
+.skeleton-celda {
+  width: 88%;
+  height: 10px;
+}
+
+.skeleton-celda-corta {
+  width: 58%;
+}
+
+/* ==============================================================
+   ACCIONES
+============================================================== */
+
+.skeleton-acciones {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+}
+
+.skeleton-boton {
+  width: 38px;
+  height: 34px;
+  border-radius: 3px;
+}
+
+/* ==============================================================
+   RESUMEN
+============================================================== */
+
+.skeleton-resumen {
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+
+  max-width: 760px;
+  margin: 26px auto 18px;
+  padding: 15px 20px;
+
+  background: #ffffff;
+  border: 4px solid #e0e0e0;
+}
+
+.skeleton-resumen-item {
+  position: relative;
+
+  flex: 1 1 0;
+
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+
+  min-width: 170px;
+  padding: 3px 18px;
+}
+
+.skeleton-resumen-item:not(:last-child)::after {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+
+  width: 1px;
+
+  content: '';
+  background: #dddddd;
+}
+
+.skeleton-resumen-etiqueta {
+  width: 95px;
+  height: 9px;
+  margin-bottom: 8px;
+}
+
+.skeleton-resumen-valor {
+  width: 125px;
+  height: 13px;
+}
+
+/* ==============================================================
+   PROGRESO
+============================================================== */
+
+.skeleton-progreso {
+  margin-top: 18px;
+}
+
+.skeleton-progreso-encabezado {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+
+.skeleton-progreso-titulo {
+  width: 170px;
+  height: 10px;
+}
+
+.skeleton-progreso-porcentaje {
+  width: 40px;
+  height: 10px;
+}
+
+.skeleton-barra {
+  width: 100%;
+  height: 22px;
+  border: 1px solid #d5d5d5;
+  border-radius: 3px;
+}
+
+/* ==============================================================
+   RESPONSIVE
+============================================================== */
+
+@media (max-width: 1199px) {
+  .skeleton-distribucion-doble,
+  .skeleton-distribucion-triple {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .skeleton-acciones {
+    flex-direction: row;
+    padding: 2px 0;
+  }
+
+  .skeleton-contenedor-tabla {
+    height: 290px;
+  }
+}
+
+@media (max-width: 767px) {
+  .skeleton-contexto {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .skeleton-contexto-etiqueta,
+  .skeleton-contexto-cuenta,
+  .skeleton-contexto-linea,
+  .skeleton-contexto-valor {
+    width: 70%;
+  }
+
+  .skeleton-resumen {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .skeleton-resumen-item {
+    min-width: 0;
+    padding: 10px;
+  }
+
+  .skeleton-resumen-item:not(:last-child)::after {
+    top: auto;
+    right: 0;
+    bottom: 0;
+    left: 0;
+
+    width: 100%;
+    height: 1px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton-elemento::after {
+    animation: none;
+  }
+}

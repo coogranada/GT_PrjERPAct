@@ -2,7 +2,7 @@
     <div class="panel-heading green">
         <div class="rail">
             <div class="node">
-                <button class="step-btn" [class.active]="activeTab === 'inicio'" (click)="changeTab('inicio')">
+                <button class="step-btn" [class.active]="flujo.currentTab() === 'inicio'" (click)="flujo.cambiarTab('inicio')">
                     <div class="bubble" title="Inicio">
                         <svg viewBox="0 0 24 24" fill="none">
                             <path d="M3 11l9-8 9 8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
@@ -17,7 +17,7 @@
             <div class="connector"></div>
 
             <div class="node">
-                <button class="step-btn" [class.active]="activeTab === 'asesoria'" (click)="changeTab('asesoria')">
+                <button class="step-btn" [class.active]="flujo.currentTab() === 'asesoria'" (click)="flujo.cambiarTab('asesoria')">
                     <div class="bubble">
                         <svg viewBox="0 0 24 24" fill="none">
                             <path d="M4 20c0-4 3.6-6 8-6s8 2 8 6" stroke="currentColor" stroke-width="1.8"
@@ -31,7 +31,7 @@
             <div class="connector"></div>
 
             <div class="node">
-                <button class="step-btn" [class.active]="activeTab === 'radicacion'" (click)="changeTab('radicacion')">
+                <button class="step-btn" [class.active]="flujo.currentTab() === 'radicacion'" (click)="flujo.cambiarTab('radicacion')">
                     <div class="bubble">
                         <svg viewBox="0 0 24 24" fill="none">
                             <path d="M6 3h9l4 4v14H6z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round">
@@ -48,7 +48,7 @@
             <div class="connector"></div>
 
             <div class="node">
-                <button class="step-btn" [class.active]="activeTab === 'aprobacion'" (click)="changeTab('aprobacion')" disabled>
+                <button class="step-btn" [class.active]="flujo.currentTab() === 'aprobacion'" (click)="flujo.cambiarTab('aprobacion')" disabled>
                     <div class="bubble">
                         <svg viewBox="0 0 24 24" fill="none">
                             <path d="M4 12.5l5 5L20 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"
@@ -62,7 +62,7 @@
             <div class="connector"></div>
 
             <div class="node">
-                <button class="step-btn" [class.active]="activeTab === 'desembolso'" (click)="changeTab('desembolso')" disabled>
+                <button class="step-btn" [class.active]="flujo.currentTab() === 'desembolso'" (click)="flujo.cambiarTab('desembolso')" disabled>
                     <div class="bubble">
                         <svg viewBox="0 0 24 24" fill="none">
                             <rect x="3" y="7" width="18" height="12" rx="1.6" stroke="currentColor" stroke-width="1.8">
@@ -82,34 +82,22 @@
     </div> -->
 </div>
 
-<div>
-    @switch(activeTab) {
-            @case ('inicio') {
-                <app-inicio />
-            }
-
-            @case ('asesoria') {
-                <app-asesoria />
-            }
-
-            @case ('radicacion') {
-                <app-radicacion />
-            }
-
-            @case ('aprobacion') {
-                <div class="panel">
-                    <h1>Aprobación</h1>
-                </div>
-            }
-
-            @case ('desembolso') {
-                <div class="panel">
-                    <h1>Desembolso</h1>
-                </div>
-            }
-
-            @default {
-                <p>No encontrado</p>
-            }
-        }
+<div [hidden]="flujo.currentTab() !== 'asesoria'">
+    <app-asesoria />
 </div>
+
+<div [hidden]="flujo.currentTab() !== 'radicacion'">
+    <app-radicacion />
+</div>
+
+@switch (flujo.currentTab()) {
+    @case ('inicio') {
+        <app-inicio />
+    }
+    @case ('aprobacion') {
+        <div class="panel"><h1>Aprobación</h1></div>
+    }
+    @case ('desembolso') {
+        <div class="panel"><h1>Desembolso</h1></div>
+    }
+}

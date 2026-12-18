@@ -60,3 +60,13 @@ export function obtenerSistemasPermitidos(idSistemaProducto: number) {
   const permitidos = SISTEMAS_PERMITIDOS[idSistemaProducto] ?? [];
   return SISTEMAS.filter(x => permitidos.includes(x.id));
 }
+
+
+export function formatoCOP(dinero: number) {
+  const formato = new Intl.NumberFormat('en-US', {
+    style: 'currency',
+    currency: 'USD',
+    minimumFractionDigits: 2
+  });
+  return formato.format(dinero);
+} 
