@@ -1,0 +1,97 @@
+/* ============================================================
+ TARJETA DE INFORMACIÓN
+============================================================ */
+
+.info-card {
+  padding: 2rem;
+  display: flex;
+  margin-left: auto;
+  margin-right: auto;
+  justify-content: space-around;
+  column-gap: 2rem;
+  overflow-x: auto;
+}
+
+/* ============================================================
+ ELEMENTOS
+============================================================ */
+
+.info-card-item {
+  display: flex;
+  flex-direction: column;
+  max-width: 250px;
+}
+
+.info-card-item--nombre {
+  max-width: 350px;
+}
+
+/* ============================================================
+ TÍTULOS Y DESCRIPCIONES
+============================================================ */
+
+.info-card-item-title {
+  font-weight: bold;
+  text-wrap: nowrap;
+}
+
+.info-card-item-text {
+  font-weight: normal;
+}
+
+.negrita-descripcion .info-card-item-title {
+  font-weight: normal;
+}
+
+.negrita-descripcion .info-card-item-text {
+  font-weight: bold;
+}
+
+/* ============================================================
+ SEPARADORES
+============================================================ */
+
+.border {
+  min-width: 2px;
+  background-color: #e5e7eb;
+}
+
+/* ============================================================
+ BORDES OPCIONALES
+============================================================ */
+
+.borde-superior {
+  border-top: 1px solid #ddd;
+}
+
+.borde-inferior {
+  border-bottom: 1px solid #ddd;
+}
+
+/* ============================================================
+ FONDO OPCIONAL
+============================================================ */
+
+.fondo-blanco {
+  background-color: #ffffff;
+}
+
+/* ============================================================
+ ESTADOS
+============================================================ */
+
+.bg-yellow {
+  padding: 2px;
+  border-radius: 7px;
+  background-color: yellow;
+}
+
+/* ============================================================
+ RESPONSIVE ORIGINAL
+============================================================ */
+
+@media (min-width: 1920px) {
+  .info-card-item-text {
+    font-size: 16px;
+  }
+}

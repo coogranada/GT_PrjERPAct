@@ -374,6 +374,7 @@ export class LayoutComponent implements OnInit,OnDestroy {
   isUtilidadesOpen : boolean = false;
   isAuditoriaOpen : boolean = false;
   isTransaccionesMenuOpen : boolean = false;
+  isGarantiasMenuOpen: boolean = false;
   // Método para alternar el estado del menú de Usuario
   toggleUsuarioMenu() {
     this.isUsuarioMenuOpen = !this.isUsuarioMenuOpen;
@@ -527,6 +528,13 @@ export class LayoutComponent implements OnInit,OnDestroy {
     if (id !== 8) {
       this.isTransaccionesMenuOpen = false;
     }
+    if (id !== 9) {
+      this.isGarantiasMenuOpen = false;
+    }
+  }
+  toggleGarantiasMenu() {
+    this.isGarantiasMenuOpen = !this.isGarantiasMenuOpen;
+    this.toggleCloseMenu(9);
   }
   public timeout() {
     console.log('TIMEOUT EJECUTADO', new Date());

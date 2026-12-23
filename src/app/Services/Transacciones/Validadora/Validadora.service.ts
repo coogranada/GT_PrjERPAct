@@ -21,14 +21,9 @@ export class ValidadoraService {
       tipo: tipo,
       puerto: puerto,
       data: {
-        Fecha: String(data.Fecha),
-        Cajero: data.Cajero,
-        Cuenta: data.Cuenta,
-        Efectivo: data.Efectivo,
-        Cheque: data.Cheque,
-        Transaccion: String(data.Transaccion),
-        NombreTransaccion: data.NombreTransaccion,
-        NombreProducto: data.NombreProducto
+        ...data,
+        transaccion: String(data.transaccion),
+        fecha: String(data.fecha),
       }
     }).subscribe({
       next: r => console.log('OK', r),
@@ -59,6 +54,22 @@ export class ValidadoraService {
       error: e => console.error('ERROR', e)
     });
   }
+
+  printDataSarlaftt(data: any, validadoraStr: string) {
+    const partes = validadoraStr.split('_');
+    const tipo = partes[0];     // TMU295 o TMU675
+    const puerto = partes[1];   // 0 o COM
+
+    this.http.post(this.apiUrl + '/PrintSarlaft' , {
+      tipo: tipo,
+      puerto: puerto,
+      data: data
+    }).subscribe({
+      next: r => console.log('OK', r),
+      error: e => console.error('ERROR', e)
+    });
+  }
+
 
   checkService(): Promise<boolean> {
     return new Promise((resolve) => {

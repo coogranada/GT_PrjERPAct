@@ -619,50 +619,46 @@ export class GestionCarteraComponent {
       IdTipoSeguimiento: new FormControl(''),
       IdInstancia: new FormControl(''),
       
-      FechaAdmision: new FormControl(
-        '',
+      FechaAdmision: new FormControl('',
         [
           this.validarFechaInsolvencia.bind(this)
         ]
       ),
       
-      FechaNotificacion: new FormControl(
-        '',
+      FechaNotificacion: new FormControl('', [
+          this.validarFechaInsolvencia.bind(this),
+          this.validarOrdenFechaInsolvencia(2)
+      ]),
+      
+      FechaInicioNegociacion: new FormControl('', [
+          this.validarFechaInsolvencia.bind(this),
+          this.validarOrdenFechaInsolvencia(3)
+      ]),
+
+      FechaFracasoNegociacion: new FormControl('', [
+          this.validarFechaInsolvencia.bind(this),
+          this.validarOrdenFechaInsolvencia(10)
+      ]),
+      
+      FechaAprobacionAcuerdo: new FormControl('',
         [
           this.validarFechaInsolvencia.bind(this)
         ]
       ),
       
-      FechaInicioNegociacion: new FormControl(
-        '',
+      FechaTerminacionAcuerdo: new FormControl('',
         [
           this.validarFechaInsolvencia.bind(this)
         ]
       ),
       
-      FechaAprobacionAcuerdo: new FormControl(
-        '',
+      FechaIncumplimientoAcuerdo: new FormControl('',
         [
           this.validarFechaInsolvencia.bind(this)
         ]
       ),
       
-      FechaTerminacionAcuerdo: new FormControl(
-        '',
-        [
-          this.validarFechaInsolvencia.bind(this)
-        ]
-      ),
-      
-      FechaIncumplimientoAcuerdo: new FormControl(
-        '',
-        [
-          this.validarFechaInsolvencia.bind(this)
-        ]
-      ),
-      
-      FechaLiquidacion: new FormControl(
-        '',
+      FechaLiquidacion: new FormControl('',
         [
           this.validarFechaInsolvencia.bind(this)
         ]
@@ -989,16 +985,16 @@ export class GestionCarteraComponent {
 
   //Inicio Proceso Insolvencia
   obtenerNumeroVisualSeguimiento(tipo: number): number {
-
-    switch (tipo) {
-      case 8: return 4;
-      case 4: return 5;
-      case 5: return 6;
-      case 6: return 7;
-      case 7: return 8;
-      default: return tipo;
-    }
-
+      switch (tipo) {
+          case 8: return 4;
+          case 10: return 5;
+          case 4: return 6;
+          case 5: return 7;
+          case 6: return 8;
+          case 7: return 9;
+          case 9: return 10;
+          default: return tipo;
+      }
   }
 
   async habilitarProcesoInsolvencia() {
@@ -1025,6 +1021,10 @@ export class GestionCarteraComponent {
       this.tiposSeguimientoInsolvencia = tipos;
       this.tiposSeguimientoInsolvenciaOriginal = [...tipos];
       this.historicoInsolvencia = historico;
+      this.ordenarHistoricoInsolvencia();
+      this.insolvenciaForm.get('FechaNotificacion')?.updateValueAndValidity();
+      this.insolvenciaForm.get('FechaInicioNegociacion')?.updateValueAndValidity();
+      this.insolvenciaForm.get('FechaFracasoNegociacion')?.updateValueAndValidity();
 
       this.filtrarDetallePermitido();
       this.construirNumeracionInsolvencias();
@@ -1146,7 +1146,8 @@ export class GestionCarteraComponent {
       InteresesReconocidos: '',
       CondonacionesAprobadas: '',
       NuevasCondicionesPago: '',
-      NumeroCuotasPactadas: ''
+      NumeroCuotasPactadas: '',
+      FechaFracasoNegociacion: '',
     });
   
     this.validarInsolvencia();
@@ -1215,19 +1216,19 @@ export class GestionCarteraComponent {
       return;
     }
 
-    if (tiposRegistrados.includes(tipoSeguimiento)) {
+    if (tipoSeguimiento !== 3 && tiposRegistrados.includes(tipoSeguimiento)) {
     
-      this.notif.warning(
-        ERP_TOAST.WARNING,
-        'El detalle ya fue registrado para esta insolvencia.',
-        ConfiguracionNotificacion.configRightTop
-      );
-    
-      this.insolvenciaForm.patchValue({
-        IdTipoSeguimiento: ''
-      });
-    
-      return;
+        this.notif.warning(
+            ERP_TOAST.WARNING,
+            'El detalle ya fue registrado para esta insolvencia.',
+            ConfiguracionNotificacion.configRightTop
+        );
+      
+        this.insolvenciaForm.patchValue({
+            IdTipoSeguimiento: ''
+        });
+      
+        return;
     }
 
     if (tiposRegistrados.length === 0) {
@@ -1309,9 +1310,15 @@ export class GestionCarteraComponent {
         return;
       }
     
+      const esJuzgadoDirecto =
+          Number(this.insolvenciaForm.get('IdInstancia')?.value) === 2 &&
+          !tiposRegistrados.includes(10);
+          
       if (
-        [5, 6, 7].includes(tipoSeguimiento) &&
-        !tiposRegistrados.includes(4)
+          [5, 6, 7].includes(tipoSeguimiento) &&
+          !tiposRegistrados.includes(4) &&
+          !(tipoSeguimiento === 7 && tiposRegistrados.includes(10)) &&
+          !(tipoSeguimiento === 7 && esJuzgadoDirecto)
       ) {
       
         this.notif.warning(
@@ -1326,6 +1333,39 @@ export class GestionCarteraComponent {
       
         return;
       }
+    }
+
+    if (tipoSeguimiento === 10 && tiposRegistrados.includes(8)) {
+        this.notif.warning(
+            ERP_TOAST.WARNING,
+            'Ya existe un acuerdo de pago registrado para esta insolvencia.',
+            ConfiguracionNotificacion.configRightTop
+        );
+      
+        this.insolvenciaForm.patchValue({ IdTipoSeguimiento: '' });
+        return;
+    }
+    
+    if (tipoSeguimiento === 8 && tiposRegistrados.includes(10)) {
+        this.notif.warning(
+            ERP_TOAST.WARNING,
+            'La negociación ya fue registrada como fracasada.',
+            ConfiguracionNotificacion.configRightTop
+        );
+      
+        this.insolvenciaForm.patchValue({ IdTipoSeguimiento: '' });
+        return;
+    }
+    
+    if (tipoSeguimiento === 10 && !tiposRegistrados.includes(3)) {
+        this.notif.warning(
+            ERP_TOAST.WARNING,
+            'Primero debe registrar Fecha de inicio de negociación.',
+            ConfiguracionNotificacion.configRightTop
+        );
+      
+        this.insolvenciaForm.patchValue({ IdTipoSeguimiento: '' });
+        return;
     }
 
     this.carteraService.validarInsolvencia(idCuenta)
@@ -1346,7 +1386,7 @@ export class GestionCarteraComponent {
           return;
         }
       });
-  }
+    }
   }
 
   private obtenerFechaEvento(): string | undefined {
@@ -1377,6 +1417,8 @@ export class GestionCarteraComponent {
       case 7:
         return this.insolvenciaForm.get('FechaLiquidacion')?.value;
     
+      case 10:
+        return this.insolvenciaForm.get('FechaFracasoNegociacion')?.value;
       default:
         return undefined;
     }
@@ -1484,6 +1526,16 @@ export class GestionCarteraComponent {
           return false;
         }
         break;
+      case 10:
+        if (!this.insolvenciaForm.get('FechaFracasoNegociacion')?.value) {
+            this.notif.warning(
+                ERP_TOAST.WARNING,
+                'Debe ingresar la fecha de fracaso de la negociación.',
+                ConfiguracionNotificacion.configRightTop
+            );
+            return false;
+    }
+    break;
     }
 
     const fechaEvento = this.obtenerFechaEvento();
@@ -1496,6 +1548,17 @@ export class GestionCarteraComponent {
       );
       return false;
     }
+
+    const mensajeOrden = this.validarOrdenFechasInsolvencia(tipoSeguimiento, fechaEvento || '');
+
+    if (mensajeOrden) {
+        this.notif.warning(
+            ERP_TOAST.WARNING,
+            mensajeOrden,
+            ConfiguracionNotificacion.configRightTop
+        );
+        return false;
+    }    
 
     return true;
   }
@@ -1714,6 +1777,7 @@ export class GestionCarteraComponent {
         next: data => {
 
           this.historicoInsolvencia = data;
+          this.ordenarHistoricoInsolvencia();
 
           this.tiposSeguimientoInsolvencia = [
             ...this.tiposSeguimientoInsolvenciaOriginal
@@ -1739,20 +1803,26 @@ export class GestionCarteraComponent {
   }
 
   obtenerNumeroDetalle(item: InsolvenciaHistoricoDto): string {
-  
-    const numeroInsolvencia =
-      this.obtenerNumeroInsolvencia(item);
-  
-    if (item.intTipoSeguimiento === 9) {
-      return `${numeroInsolvencia}.D`;
-    }
-  
-    const numeroDetalle =
-      this.obtenerNumeroVisualSeguimiento(
-        item.intTipoSeguimiento
+      const numeroInsolvencia = this.obtenerNumeroInsolvencia(item);
+
+      const detalles = this.historicoInsolvencia.filter(
+          x => this.obtenerNumeroInsolvencia(x) === numeroInsolvencia
       );
-    
-    return `${numeroInsolvencia}.${numeroDetalle}`;
+
+      const esJuzgadoDirecto =
+          item.Instancia === 'Juzgado de liquidación patrimonial' &&
+          !detalles.some(x => Number(x.intTipoSeguimiento) === 10);
+
+      const tipo = Number(item.intTipoSeguimiento);
+
+      let numeroDetalle = this.obtenerNumeroVisualSeguimiento(tipo);
+
+      if (esJuzgadoDirecto) {
+          if (tipo === 7) numeroDetalle = 3;
+          if (tipo === 9) numeroDetalle = 4;
+      }
+
+      return `${numeroInsolvencia}.${numeroDetalle}`;
   }
 
   verDetalleAcuerdo(item: InsolvenciaHistoricoDto) {
@@ -1848,6 +1918,11 @@ export class GestionCarteraComponent {
         formularioCompleto = formularioCompleto;
         break;
 
+      case 10:
+        formularioCompleto = formularioCompleto &&
+            !!this.insolvenciaForm.get('FechaFracasoNegociacion')?.value;
+        break;
+
       default:
         formularioCompleto = false;
         break;
@@ -1888,75 +1963,45 @@ export class GestionCarteraComponent {
   }
 
   private filtrarDetallePermitido(): void {
+      const detallesActuales = this.obtenerDetallesInsolvenciaActual();
+      const tiposRegistrados = detallesActuales.map(x => Number(x.intTipoSeguimiento));
 
-    const detallesActuales = this.obtenerDetallesInsolvenciaActual();
-    const tiposRegistrados = detallesActuales.map(x => Number(x.intTipoSeguimiento));
+      const instanciaInicial = detallesActuales.find(
+          x => Number(x.intTipoSeguimiento) === 1
+      )?.Instancia;
 
-    if (tiposRegistrados.includes(9)) {
+      const esJuzgadoDirecto = instanciaInicial === 'Juzgado de liquidación patrimonial' &&
+          !tiposRegistrados.includes(10);
 
-      this.tiposSeguimientoInsolvencia =
-        this.tiposSeguimientoInsolvencia.filter(
-          x => x.intTipoSeguimiento === 1
-        );
+      let permitidos: number[] = [];
 
-      return;
-    }
+      if (tiposRegistrados.includes(9)) {
+          permitidos = [1];
+      } else if (!tiposRegistrados.includes(1)) {
+          permitidos = [1];
+      } else if (!tiposRegistrados.includes(2)) {
+          permitidos = [2, 9];
+      } else if (esJuzgadoDirecto) {
+          permitidos = tiposRegistrados.includes(7) ? [9] : [7, 9];
+      } else if (!tiposRegistrados.includes(3)) {
+          permitidos = [3, 9];
+      } else if (tiposRegistrados.includes(10)) {
+          permitidos = [7, 9];
+      } else if (!tiposRegistrados.includes(8)) {
+          permitidos = [3, 8, 10, 9];
+      } else if (!tiposRegistrados.includes(4)) {
+          permitidos = [4, 9];
+      } else {
+          permitidos = [5, 6, 7, 9];
+      }
 
-    if (!tiposRegistrados.includes(1)) {
-
-      this.tiposSeguimientoInsolvencia =
-        this.tiposSeguimientoInsolvencia.filter(
-          x => x.intTipoSeguimiento === 1
-        );
-
-      return;
-    }
-
-    if (!tiposRegistrados.includes(2)) {
-
-      this.tiposSeguimientoInsolvencia =
-        this.tiposSeguimientoInsolvencia.filter(
-          x => [2, 9].includes(x.intTipoSeguimiento)
-        );
-
-      return;
-    }
-
-    if (!tiposRegistrados.includes(3)) {
-
-      this.tiposSeguimientoInsolvencia =
-        this.tiposSeguimientoInsolvencia.filter(
-          x => [3, 9].includes(x.intTipoSeguimiento)
-        );
-
-      return;
-    }
-
-    if (!tiposRegistrados.includes(8)) {
-
-      this.tiposSeguimientoInsolvencia =
-        this.tiposSeguimientoInsolvencia.filter(
-          x => [8, 9].includes(x.intTipoSeguimiento)
-        );
-
-      return;
-    }
-
-    if (!tiposRegistrados.includes(4)) {
-
-      this.tiposSeguimientoInsolvencia =
-        this.tiposSeguimientoInsolvencia.filter(
-          x => [4, 9].includes(x.intTipoSeguimiento)
-        );
-
-      return;
-    }
-
-    this.tiposSeguimientoInsolvencia =
-      this.tiposSeguimientoInsolvencia.filter(
-        x =>
-          [5, 6, 7, 9].includes(x.intTipoSeguimiento) &&
-          !tiposRegistrados.includes(x.intTipoSeguimiento)
+      this.tiposSeguimientoInsolvencia = this.tiposSeguimientoInsolvenciaOriginal.filter(
+          x => permitidos.includes(x.intTipoSeguimiento) &&
+              (
+                  tiposRegistrados.includes(9) ||
+                  x.intTipoSeguimiento === 3 ||
+                  !tiposRegistrados.includes(x.intTipoSeguimiento)
+              )
       );
   }
 
@@ -2254,6 +2299,12 @@ export class GestionCarteraComponent {
             }
           });
         break;
+
+      case 10:
+        this.insolvenciaForm.patchValue({
+            FechaFracasoNegociacion: formatDate(item.dtmFechaEvento, 'yyyy-MM-dd', 'en')
+        });
+        break;
     }
 
     this.insolvenciaForm
@@ -2508,6 +2559,144 @@ export class GestionCarteraComponent {
         valores.NumeroCuotasPactadas || 0
       )
     };
+  }
+
+  private validarOrdenFechasInsolvencia(tipo: number, fecha: string): string | null {
+      if (![2, 3, 10].includes(tipo) || !fecha) return null;
+
+      const detalles = this.obtenerDetallesInsolvenciaActual();
+
+      const obtenerFechas = (id: number): string[] =>
+          detalles
+              .filter(x => Number(x.intTipoSeguimiento) === id)
+              .map(x => formatDate(x.dtmFechaEvento, 'yyyy-MM-dd', 'en'));
+
+      const fechaAdmision = obtenerFechas(1)[0];
+      const fechaNotificacion = obtenerFechas(2)[0];
+      const ultimaNegociacion = obtenerFechas(3).sort().at(-1);
+
+      if (fechaAdmision && fecha < fechaAdmision) {
+          return 'La fecha no puede ser menor a la fecha de admisión.';
+      }
+
+      if ([3, 10].includes(tipo) && fechaNotificacion && fecha < fechaNotificacion) {
+          return 'La fecha no puede ser menor a la fecha de notificación.';
+      }
+
+      if ([3, 10].includes(tipo) && ultimaNegociacion && fecha < ultimaNegociacion) {
+          return 'La fecha no puede ser menor a la última negociación registrada.';
+      }
+
+      return null;
+  }
+
+  obtenerFechaMinimaInsolvencia(tipo: number): string {
+      const detalles = this.obtenerDetallesInsolvenciaActual();
+
+      const obtenerFechas = (id: number): string[] =>
+          detalles
+              .filter(x => Number(x.intTipoSeguimiento) === id)
+              .map(x => formatDate(x.dtmFechaEvento, 'yyyy-MM-dd', 'en'));
+
+      const fechaAdmision = obtenerFechas(1)[0];
+      const fechaNotificacion = obtenerFechas(2)[0];
+      const fechasNegociacion = obtenerFechas(3);
+
+      if (tipo === 2) {
+          return fechaAdmision || this.fechaMinima;
+      }
+
+      if (tipo === 3 || tipo === 10) {
+        const fechas = [
+            fechaAdmision,
+            fechaNotificacion,
+            ...fechasNegociacion
+        ].filter((fecha): fecha is string => !!fecha);
+
+        return fechas.length
+            ? fechas.sort().at(-1)!
+            : this.fechaMinima;
+      }
+
+      return this.fechaMinima;
+  }
+
+  private validarOrdenFechaInsolvencia(tipo: number) {
+      return (control: AbstractControl) => {
+          if (!control.value || !this.historicoInsolvencia.length) return null;
+
+          const detalles = this.obtenerDetallesInsolvenciaActual();
+
+          const obtenerFechas = (id: number): string[] =>
+              detalles
+                  .filter(x => Number(x.intTipoSeguimiento) === id)
+                  .map(x => formatDate(x.dtmFechaEvento, 'yyyy-MM-dd', 'en'));
+
+          const fechaAdmision = obtenerFechas(1)[0];
+          const fechaNotificacion = obtenerFechas(2)[0];
+          const fechasNegociacion = obtenerFechas(3);
+
+          if (fechaAdmision && control.value < fechaAdmision) {
+              return { fechaAnteriorAdmision: true };
+          }
+
+          if (tipo === 3 || tipo === 10) {
+              if (fechaNotificacion && control.value < fechaNotificacion) {
+                  return { fechaAnteriorNotificacion: true };
+              }
+
+              const ultimaNegociacion = fechasNegociacion.sort().at(-1);
+
+              if (ultimaNegociacion && control.value < ultimaNegociacion) {
+                  return { fechaAnteriorNegociacion: true };
+              }
+          }
+
+          return null;
+      };
+  }
+
+  private ordenarHistoricoInsolvencia(): void {
+      this.historicoInsolvencia.sort((a, b) => {
+          const fechaA = new Date(a.dtmFechaCreacionInsolvencia).getTime();
+          const fechaB = new Date(b.dtmFechaCreacionInsolvencia).getTime();
+
+          if (fechaA !== fechaB) return fechaB - fechaA;
+
+          const detalles = this.historicoInsolvencia.filter(x =>
+              new Date(x.dtmFechaCreacionInsolvencia).getTime() === fechaA
+          );
+
+          const esJuzgadoDirecto =
+              a.Instancia === 'Juzgado de liquidación patrimonial' &&
+              !detalles.some(x => Number(x.intTipoSeguimiento) === 10);
+
+          const obtenerOrden = (tipo: number): number =>
+              esJuzgadoDirecto && tipo === 7
+                  ? 3
+                  : this.obtenerNumeroVisualSeguimiento(tipo);
+
+          const ordenA = obtenerOrden(Number(a.intTipoSeguimiento));
+          const ordenB = obtenerOrden(Number(b.intTipoSeguimiento));
+
+          if (ordenA !== ordenB) return ordenA - ordenB;
+
+          return a.lngIdSeguimiento - b.lngIdSeguimiento;
+      });
+  }
+
+  obtenerNumeroVisualDetalle(tipo: number): number {
+      const instancia = Number(this.insolvenciaForm.get('IdInstancia')?.value);
+
+      const tieneFracaso = this.obtenerDetallesInsolvenciaActual()
+          .some(x => Number(x.intTipoSeguimiento) === 10);
+
+      if (instancia === 2 && !tieneFracaso) {
+          if (tipo === 7) return 3;
+          if (tipo === 9) return 4;
+      }
+
+      return this.obtenerNumeroVisualSeguimiento(tipo);
   }
 //Fin Proceso Insolvencia
 

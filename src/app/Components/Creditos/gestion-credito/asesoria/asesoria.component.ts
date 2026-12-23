@@ -1,4 +1,4 @@
-import { Component, computed, ElementRef, signal, viewChild, ViewChild } from '@angular/core';
+import { Component, computed, ElementRef, inject, signal, viewChild, ViewChild } from '@angular/core';
 import { ShareComponentModule } from '../../../../Modules/share-component.module';
 import { AbstractControl, FormBuilder, FormGroup, ReactiveFormsModule, ValidationErrors, ValidatorFn, Validators } from '@angular/forms';
 import { TabNegociacionComponent } from '../shared/tab-negociacion/tab-negociacion.component';
@@ -26,13 +26,16 @@ import { CANALES_CONTACTO, CANALES_CONTACTO_IDS } from '../../../../Models/Credi
 import { IdModulo } from '../../../../Models/Generales/modulos.enum';
 import { IdOperacion } from '../../../../Models/Generales/operacion.enums';
 import { AsesoriaTerminoService } from '../../../../Services/Productos/asesoriaTermino.service';
-import { TablaHistorialComponent } from '../../../shared/tabla-historial/tabla-historial.component';
 import { OperacionesService } from '../../../../Services/Maestros/operaciones.service';
 import { GarantiaEnum } from '../../../../Models/Productos/cartera/gestion-credito.enum';
+import { CreditoFlujoService } from '../shared/CreditoFlujo.service';
+import swal from 'sweetalert2';
+import { Estados } from '../../../../../environments/Estados';
+
 
 @Component({
   selector: 'app-asesoria',
-  imports: [ReactiveFormsModule, ShareComponentModule, TabNegociacionComponent, CurrencyPipe, AsyncPipe, ConcatWithSpacePipe, SoloLetrasDirective, TablaHistorialComponent, DatePipe],
+  imports: [ReactiveFormsModule, ShareComponentModule, TabNegociacionComponent, CurrencyPipe, AsyncPipe, ConcatWithSpacePipe, SoloLetrasDirective, DatePipe],
   templateUrl: './asesoria.component.html',
   styleUrl: './asesoria.component.css',
   providers: [GestionCreditoService, AsesoriaTerminoService]
@@ -40,7 +43,7 @@ import { GarantiaEnum } from '../../../../Models/Productos/cartera/gestion-credi
 export class AsesoriaComponent {
 
   // #region Injects
-
+  readonly flujo = inject(CreditoFlujoService);
 
   // #endregion
 
@@ -116,7 +119,8 @@ export class AsesoriaComponent {
 
 
   // #region Variables públicas
-  operacionesModulo = [];
+  asesoriaBuscada: ConsultarAsesoriaResponse | null = null;
+  operacionesModulo: any[] = [];
   edicionSaldosVigentes = false;
   buscarBtnDisabled = true;
   estadoInicialForm: any;
@@ -149,6 +153,9 @@ export class AsesoriaComponent {
   asociadoFormEstadoInicial: any;
   asociadoFormSubmitted = false;
   dataHistorial: LogGestionCreditoResponseDto[] = [];
+  fechaCreacion: string | null = null;
+  public radSaldosVigentesAsesoria: number[] = [];
+
   // #endregion
 
 
@@ -212,8 +219,8 @@ export class AsesoriaComponent {
       });
 
     idOperacionCtrl.valueChanges
-      .pipe(takeUntil(this.destroy$))
-      .subscribe(idOperacion => {
+      .pipe(startWith(IdOperacion.Buscar), pairwise(), takeUntil(this.destroy$))
+      .subscribe(([operacionAnterior, idOperacion]) => {        
         if (idOperacion === IdOperacion.Buscar) {
           this.limpiarComponente();
           this.formEncabezado.controls.busqueda.enable({ emitEvent: false });
@@ -236,15 +243,28 @@ export class AsesoriaComponent {
           if (this.esOficinaAdministracion()) {
             idOperacionCtrl.setValue(this.ultimaOperacionValida, { emitEvent: false });
             this.notif.warning(ERP_TOAST.WARNING, 'Oficina administración.', ConfiguracionNotificacion.configRightTop);
-            return
+            return;
           };
 
           if (!this.formEncabezado.controls.idAsesoria.value) {
             idOperacionCtrl.setValue(this.ultimaOperacionValida, { emitEvent: false });
             this.notif.warning(ERP_TOAST.WARNING, ERP_MESSAGES.ASESORIA_REQUERIDA, ConfiguracionNotificacion.configRightTop);
-            return
+            return;
           }
 
+          // if (this.flujo.idRadicado() !== null) {
+          //   idOperacionCtrl.setValue(this.ultimaOperacionValida, { emitEvent: false });
+          //   this.notif.warning(ERP_TOAST.WARNING, "No se puede editar, estado no válido.", ConfiguracionNotificacion.configRightTop);
+          //   return;
+          // }
+
+          if (this.asesoriaBuscada?.idEstado !== +Estados.Activa) {
+            idOperacionCtrl.setValue(this.ultimaOperacionValida, { emitEvent: false });
+            this.notif.warning(ERP_TOAST.WARNING, "No se puede editar, estado no válido.", ConfiguracionNotificacion.configRightTop);
+            return;
+          }
+
+          this.deshabilitarBusqueda();
           this.ultimaAsesoriaBuscada = this.obtenerValoresLogAsesoria();
           const ctrls = this.tabNegociacion().negF;
 
@@ -252,9 +272,12 @@ export class AsesoriaComponent {
           this.gestionCreditoService.buscarLineas(ctrls.idProducto.value!, ctrls.idLinea.value).subscribe({
             next: linea => {
               this.loading.hide();
+              this.existeElAsociado = true;
+              if(this.asesoriaBuscada?.asociado.canalesContacto) {
+                this.cargarCanalesContacto(this.asesoriaBuscada?.asociado.canalesContacto);
+              }
+              this.abrirModalInfoAsociado(false);
               this.tabNegociacion().onLineaSeleccionada(linea[0]);
-              this.edicionSaldosVigentes = true;
-
               this.tabNegociacion().mostrarSelects();
               this.tabNegociacion().habilitarEstadoInputProd(false);
               ctrls.idLinea.enable({ emitEvent: false });
@@ -268,17 +291,90 @@ export class AsesoriaComponent {
                 selectGarantia: ctrls?.idGarantia.value,
               }, { emitEvent: false });
 
-              if(this.tabNegociacion().negF.idGarantia.value === GarantiaEnum.NoAdmisible) {
+              if (this.tabNegociacion().negF.idGarantia.value === GarantiaEnum.NoAdmisible) {
                 this.tabNegociacion().negF.idTipoGarantia.enable();
                 this.tabNegociacion().negF.tipoGarantia.enable();
                 this.tabNegociacion().tipoGarantiaBtnDisabled = false;
-
               }
+              this.tabNegociacion().ultimaDataAlEditar = this.tabNegociacion().obtenerDataEditable();
 
             },
             error: () => {
               this.loading.hide();
             }
+          });
+
+
+        } else if (idOperacion === IdOperacion.Anular) {
+          if (this.esOficinaAdministracion()) {
+            idOperacionCtrl.setValue(this.ultimaOperacionValida, { emitEvent: false });
+            this.notif.warning(ERP_TOAST.WARNING, 'Oficina administración.', ConfiguracionNotificacion.configRightTop);
+            return;
+          };
+
+          if (!this.formEncabezado.controls.idAsesoria.value) {
+            idOperacionCtrl.setValue(this.ultimaOperacionValida, { emitEvent: false });
+            this.notif.warning(ERP_TOAST.WARNING, ERP_MESSAGES.ASESORIA_REQUERIDA, ConfiguracionNotificacion.configRightTop);
+            return;
+          }
+
+          if (this.flujo.idRadicado() !== null) {
+            idOperacionCtrl.setValue(this.ultimaOperacionValida, { emitEvent: false });
+            this.notif.warning(ERP_TOAST.WARNING, "Ya se radicó la asesoría.", ConfiguracionNotificacion.configRightTop);
+            return;
+          }
+
+          if (this.asesoriaBuscada?.idEstado === +Estados.Anulada) {
+            idOperacionCtrl.setValue(this.ultimaOperacionValida, { emitEvent: false });
+            this.notif.warning(ERP_TOAST.WARNING, "No se puede anular, estado no válido.", ConfiguracionNotificacion.configRightTop);
+            return;
+          }
+
+          if(operacionAnterior === IdOperacion.Editar && this.asesoriaBuscada?.negociacion) {
+            this.tabNegociacion().ocultarSelects();
+            this.tabNegociacion().formNegociacion.disable();
+            this.tabNegociacion().cargarNegociacionEnFormulario(this.asesoriaBuscada?.negociacion);
+            this.edicionSaldosVigentes = false;
+          }
+          swal.fire({
+            title: 'Advertencia',
+            text: '',
+            html: '¿Esta seguro que desea anular la asesoría?',
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonText: 'Si',
+            cancelButtonText: 'No',
+            confirmButtonColor: 'rgb(13,165,80)',
+            cancelButtonColor: 'rgb(160,0,87)',
+            allowOutsideClick: false,
+            allowEscapeKey: false
+          }).then((result: any) => {
+            if (!result.value) {
+              idOperacionCtrl.reset();
+              return;
+            }
+
+            const idAsesoria = this.formEncabezado.controls.idAsesoria.value;
+            if (!idAsesoria) return;
+
+            this.loading.show();
+            this.gestionCreditoService.anularAsesoria(idAsesoria).subscribe({
+              next: () => {
+                this.limpiarComponente();
+                this.cargarAsesoria(idAsesoria).subscribe();
+                this.notif.success(ERP_TOAST.SUCCESS, 'La asesoría se anuló correctamente.', ConfiguracionNotificacion.configRightTop);
+                this.generalesService.Guardarlog('', IdOperacion.Anular, idAsesoria, this.idTercero, IdModulo.AsesoriaCredito, this.formEncabezado.controls.numeroDocumento.value)
+                  .subscribe();
+                this.loading.hide();
+                idOperacionCtrl.reset();
+
+              },
+              error: () => {
+                this.loading.hide();
+                idOperacionCtrl.reset();
+              }
+            })
+
           });
 
 
@@ -403,7 +499,7 @@ export class AsesoriaComponent {
     }, { emitEvent: false });
   }
 
-  cargarAsesoria(idAsesoria: number): Observable<any> {
+  cargarAsesoria(idAsesoria: number): Observable<ConsultarAsesoriaResponse> {
     this.loading.show();
 
     return this.gestionCreditoService.consultarAsesoria(idAsesoria).pipe(
@@ -411,21 +507,20 @@ export class AsesoriaComponent {
         if (!asesoria) {
           return throwError(() => ({ status: 404 }));
         }
-        return forkJoin({
-          asesoria: of(asesoria),
-          negociacion: this.gestionCreditoService.consultarNegociacion(idAsesoria),
-          deducibles: this.gestionCreditoService.obtenerDeducibles(idAsesoria),
-          saldosVigentes: this.gestionCreditoService.obtenerSaldosVigentes(idAsesoria, null)
-        });
+
+        return of(asesoria);
       }),
-      tap(({ asesoria, negociacion, deducibles, saldosVigentes }) => {
-        this.deducibles.set(deducibles);
-        this.saldosVigentes.set(saldosVigentes.map(s => ({ ...s, seleccionado: true })));
+      tap(asesoria => {
+        this.asesoriaBuscada = asesoria;
+        this.deducibles.set(asesoria.deducibles);
+        this.saldosVigentes.set(asesoria.saldosVigentes.map(s => ({ ...s, seleccionado: true })));
+        this.radSaldosVigentesAsesoria = asesoria.saldosVigentes.map(s => s.lngRadicado);
         this.cargarAsesoriaEnFormulario(asesoria);
-        this.tabNegociacion().cargarNegociacionEnFormulario(negociacion);
-        this.tabNegociacion().cargarGarantias(asesoria.idTercero).subscribe();
+        this.cargarCanalesContacto(asesoria.asociado.canalesContacto);
+        this.tabNegociacion().cargarNegociacionEnFormulario(asesoria.negociacion);
         this.changeTab('saldosVigentes');
-        // this.negociacion = negociacion;
+        this.fechaCreacion = formatDate(asesoria.fechaMatricula, 'yyyy/MM/dd HH:mm:ss', 'en');
+        this.flujo.seleccionarAsesoria(asesoria.idAsesoria);
       }),
       catchError((err: HttpErrorResponse) => {
         if (err.status === 404) {
@@ -438,7 +533,6 @@ export class AsesoriaComponent {
       finalize(() => this.loading.hide())
     );
   }
-
 
   onClickBuscarAsesosrias() {
     const criterioBusqueda = this.formEncabezado.controls.criterioBusqueda.value;
@@ -638,10 +732,15 @@ export class AsesoriaComponent {
         });
         this.idTercero = persona.lngTercero;
         if (this.idTercero) {
-          // this.loading.show();
-          // this.tabNegociacion().cargarGarantias(this.idTercero).subscribe(() => {
-          //   this.loading.hide();
-          // });
+          this.loading.show();
+          this.tabNegociacion().cargarGarantias(this.idTercero).subscribe({
+            next: () => {
+              this.loading.hide();
+            },
+            error: () => {
+              this.loading.hide();
+            }
+          });
         }
 
         if (this.existeElAsociado && this.idTercero) {
@@ -651,7 +750,8 @@ export class AsesoriaComponent {
               this.loading.hide();
               this.abrirModalInfoAsociado();
               this.cargarCanalesContacto(result.map(c => c.idCanalContacto));
-            }
+            },
+            error: () => this.loading.hide()
           });
         } else {
           this.abrirModalInfoAsociado();
@@ -779,7 +879,14 @@ export class AsesoriaComponent {
             this.activeTab = 'saldosVigentes';
           }
           this.tabNegociacion().habilitarEstadoInputProd(false);
-          this.saldosVigentes.set(saldosVigentes.map(s => ({ ...s, seleccionado: true })));
+          this.saldosVigentes.set(saldosVigentes.map(s => {
+
+            if (this.formEncabezado.controls.idOperacion.value === IdOperacion.Editar) {
+              return { ...s, seleccionado: this.radSaldosVigentesAsesoria.includes(s.lngRadicado) };
+            }
+
+            return { ...s, seleccionado: true };
+          }));
           this.edicionSaldosVigentes = true;
         },
         error: () => {
@@ -860,26 +967,26 @@ export class AsesoriaComponent {
       segundoApellido: sa,
       primerNombre: pn,
       segundoNombre: sn
-    } = asesoria;
+    } = asesoria.asociado;
 
     const nombreAsociado = concatWithSpace(pa, sa, pn, sn);
 
     this.formEncabezado.patchValue({
-      idOficinaAsociado: asesoria.idOficinaAsociado,
-      nombreOficinaAsociado: asesoria.oficinaAsociado,
+      idOficinaAsociado: asesoria.asociado.idOficina,
+      nombreOficinaAsociado: asesoria.asociado.oficina,
       idAsesoria: asesoria.idAsesoria,
       tipoDocumento: TipoDocumentoDescripcion[
-        asesoria.idTipoDocumento.toString() as TipoDocumento
+        asesoria.asociado.idTipoDocumento.toString() as TipoDocumento
       ],
-      numeroDocumento: asesoria.documento,
+      numeroDocumento: asesoria.asociado.documento,
       nombreAsociado,
       estado: asesoria.estado,
-      relacion: asesoria.relacion,
-      idOficina: asesoria.idOficinaAsesoria,
-      nombreOficina: asesoria.oficinaAsesoria
+      relacion: asesoria.asociado.relacion,
+      idOficina: asesoria.idOficina,
+      nombreOficina: asesoria.oficina
     });
 
-    this.idTercero = asesoria.idTercero;
+    this.idTercero = asesoria.asociado.idTercero;
 
   }
 
@@ -916,7 +1023,7 @@ export class AsesoriaComponent {
     this.idTercero = null;
     this.tabNegociacion().resetearFormularioNeg();
     this.tabNegociacion().ocultarSelects();
-
+    this.flujo.seleccionarAsesoria(null);
 
     //Deducibles
     this.deducibles.set([]);
@@ -930,6 +1037,10 @@ export class AsesoriaComponent {
     this.calificacionAnual = null;
 
     //Alertas
+
+    //Historial
+    this.dataHistorial = [];
+    this.fechaCreacion = null;
   }
 
   private limpiarInfoAsociado() {
@@ -963,9 +1074,10 @@ export class AsesoriaComponent {
 
     const canalesContacto = this.obtenerCanalesSeleccionados().map(id => CANALES_CONTACTO[id as keyof typeof CANALES_CONTACTO]);
 
-    const desembolso = (+negF.monto.value) - this.totalCuotaDed() - this.totalesSaldosVigentes().totalSaldoTotal;
+    const desembolso = (+negF.monto.value) - this.totalCuotaDed() - this.totalesSaldosVigentes().totalSaldoTotal - this.tabNegociacion().otrosCobros();
 
     const asesoriaLog: AsesoriaLog = {
+      idProducto: negF.idProducto.value!,
       idLinea: negF.idLinea.value!,
       sistema: negF.sistema.value,
       periodoCapital: negF.periodoCapital.value,
@@ -983,19 +1095,21 @@ export class AsesoriaComponent {
       puntos,
       valorPrestamo: formatoCOP(this.tabNegociacion().valorPrestamo),
       deducciones: formatoCOP(this.totalCuotaDed()),
-      otrosCobros: formatoCOP(0),
+      otrosCobros: formatoCOP(this.tabNegociacion().otrosCobros()),
       saldoACancelar: formatoCOP(this.totalesSaldosVigentes().totalSaldoTotal),
       desembolso: formatoCOP(desembolso),
       cuotaSinDeducibles: formatoCOP(this.tabNegociacion().totalCuota),
       cuotaConDeducibles: formatoCOP(this.tabNegociacion().totalCuota + this.totalCuotaDed()),
       asesor: negF.nombreAsesor.value,
-      idAsesorExterno: negF.idAsesorExterno.value!,
-      asesorExterno: negF.nombreAsesorExterno.value,
       canalesContacto
     }
 
     if (this.af.peso.value.trim()) asesoriaLog.peso = +this.af.peso.value;
     if (this.af.talla.value.trim()) asesoriaLog.talla = +this.af.talla.value;
+    if (negF.idAsesorExterno.value) {
+      asesoriaLog.idAsesorExterno = negF.idAsesorExterno.value;
+      asesoriaLog.asesorExterno = negF.nombreAsesorExterno.value;
+    }
 
     return asesoriaLog;
   }
@@ -1003,6 +1117,12 @@ export class AsesoriaComponent {
   private esOficinaAdministracion(): boolean {
     const resultPerfil = StorageSecurity.getData();
     return resultPerfil.NumeroOficina == 3;
+  }
+
+  private deshabilitarBusqueda() {
+    this.formEncabezado.controls.criterioBusqueda.reset({ value: CriterioBusquedaAsesoria.PorAsesoria, disabled: true });
+    this.formEncabezado.controls.busqueda.reset({ value: '', disabled: true });
+    this.buscarBtnDisabled = true;
   }
 
   // #endregion

@@ -21,8 +21,14 @@
     margin-bottom: 0;
 }
 
-.table thead th {
-    font-weight: bold;
+.gestion-garantias .table > thead > tr > th {
+    color: #565656;
+    background-color: #ffffff;
+    border-bottom: 2px solid #dddddd;
+    font-size: 12px;
+    font-weight: 700;
+    vertical-align: middle;
+    white-space: nowrap;
 }
 
 .detalle-acordeon table thead th {
@@ -132,12 +138,11 @@ tr.tr-selected {
     background-color: rgb(229, 229, 229) !important;
 }
 
-.encabezado-fijo thead th {
+.gestion-garantias .encabezado-fijo > thead > tr > th {
     position: sticky;
     top: 0;
-    background: #fff;
-    z-index: 2;
-    font-weight: bold;
+    z-index: 3;
+    background-color: #ffffff;
 }
 
 /* DERIVADA */

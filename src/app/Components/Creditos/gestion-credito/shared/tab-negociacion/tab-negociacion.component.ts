@@ -3,7 +3,7 @@ import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angula
 import { CarteraService } from '../../../../../Services/Productos/cartera.service';
 import { PeriodoPago } from '../../../../../Models/Productos/cartera/gestion-credito.model';
 import { GarantiaEnum, PeriodoPagoEnum, TipoSistemas } from '../../../../../Models/Productos/cartera/gestion-credito.enum';
-import { ActualizarAsesoriaCreditoReq, Asesor, AsesoriaEncabezadoForm, AsesoriaEvento, CalcularCreditoRequest, CombinacionResponse, ConsultarNegociacionAsesoriaCreditoResponse, DeduciblesResponse, FormaPagoResponse, GuardarAsesoriaCreditoReq, InfoAsociadoForm, LineaResponse, NegociacionForm, NombreControl, ProductoCredito, SaldosVigentesResponse, TiposGarantiasResponse } from '../../../../../Models/Creditos/GestionCredito/gestion-credito.model';
+import { ActualizarAsesoriaCreditoReq, Asesor, AsesoriaEncabezadoForm, AsesoriaEvento, CalcularCreditoRequest, CobroUnionCoop, CombinacionResponse, ConsultarNegociacionAsesoriaCreditoResponse, DeduciblesResponse, FormaPagoResponse, GuardarAsesoriaCreditoReq, InfoAsociadoForm, LineaResponse, NegociacionForm, NombreControl, ProductoCredito, SaldosVigentesResponse, TiposGarantiasResponse } from '../../../../../Models/Creditos/GestionCredito/gestion-credito.model';
 import { ShareComponentModule } from '../../../../../Modules/share-component.module';
 import { AsesoriaTerminoService } from '../../../../../Services/Productos/asesoriaTermino.service';
 import { ConfiguracionNotificacion } from '../../../../../../environments/config.noticaciones';
@@ -11,19 +11,24 @@ import { ToastrService } from 'ngx-toastr';
 import { GestionCreditoService } from '../../../../../Services/Productos/GestionCredito.service';
 import { concatWithSpace, formatoCOP, obtenerEstadoFormulario, obtenerSistemasPermitidos } from '../../../../../utils/helpers';
 import { PorcentajeDirective } from '../../../../shared/directives/porcentaje.directive';
-import { CommonModule} from '@angular/common';
+import { CommonModule } from '@angular/common';
 import { CANALES_CONTACTO_IDS, PERIODOS_MESES, periodosCompatiblesValidator, SISTEMAS } from '../../../../../Models/Creditos/GestionCredito/gestion-credito-constants';
 import { CambiarGarantiasModalComponent } from '../../../../shared/cambiar-garantias-modal/cambiar-garantias-modal.component';
 import { DetalleGarantiaCreditoDto, GarantiaCompartida, GarantiaDisponible, GarantiaRealAsignada } from '../../../../../Models/Productos/garantias.model';
 import { GarantiasService } from '../../../../../Services/Productos/garantias.service';
 import { LoadingService } from '../../../../../Services/shared/loading.service';
-import { finalize, forkJoin, map, merge, Observable, of, pairwise, Subject, takeUntil, tap } from 'rxjs';
+import { finalize, forkJoin, map, merge, Observable, of, pairwise, retry, Subject, takeUntil, tap } from 'rxjs';
 import { ERP_MESSAGES, ERP_TOAST } from '../../../../../utils/constant';
 import { IdModulo } from '../../../../../Models/Generales/modulos.enum';
 import { InputBusquedaComponent } from '../../../../shared/input-busqueda/input-busqueda.component';
 import { StorageSecurity } from '../../../../../utils/storage-security.util';
 import { HttpErrorResponse } from '@angular/common/http';
 import { IdOperacion } from '../../../../../Models/Generales/operacion.enums';
+import { toSignal } from '@angular/core/rxjs-interop';
+import swal from 'sweetalert2';
+import { CreditoFlujoService } from '../CreditoFlujo.service';
+
+
 
 @Component({
   selector: 'app-tab-negociacion',
@@ -37,12 +42,12 @@ export class TabNegociacionComponent {
 
   // #region Injects
   private readonly fb = inject(FormBuilder);
+  readonly flujo = inject(CreditoFlujoService);
 
   // #endregion
 
   // #region ViewChild 
   @ViewChild('searchButton') searchButton!: ElementRef<HTMLInputElement>;
-  @ViewChild('modalAsesoresExterno', { static: true }) private modalAsesoresExterno!: ElementRef;
   inputBusquedaProducto = viewChild<InputBusquedaComponent>('inputBusquedaProducto');
   @ViewChild('modalGarantias') modalGarantias!: CambiarGarantiasModalComponent;
 
@@ -55,6 +60,7 @@ export class TabNegociacionComponent {
   asociadoForm = input.required<FormGroup<InfoAsociadoForm>>();
   deducibles = input.required<DeduciblesResponse[]>();
   saldosVigentes = input.required<SaldosVigentesResponse[]>();
+  saldosVigentesOriginalesRadicados = input.required<number[]>();
 
   // #endregion
 
@@ -75,29 +81,62 @@ export class TabNegociacionComponent {
     this.deducibles().reduce((acc, value) => acc + value.cuota, 0)
   );
 
-  private saldosIniciales = signal<SaldosVigentesResponse[] | null>(null);
+  dataCobroUnionCoop = signal<CobroUnionCoop | null>(null);
+  incluyeUnionCoop = signal(true);
+  garantiaSeleccionada = signal<TiposGarantiasResponse | null>(null);
 
-  saldosVigTieneCambios = computed(() => {
-    const iniciales = this.saldosIniciales();
-    const actuales = this.saldosVigentes();
+  readonly otrosCobros = computed(() => {
+    const tipo = this.idTipoGarantia();
+    const monto = this.monto() ?? 0;
 
-    console.log({iniciales, actuales});
+    if (!tipo || monto <= 0) {
+      return 0;
+    }
+
+    if (this.esUnionCoop()) {
+      return this.incluyeUnionCoop()
+        ? this.calcularCobroUnionCoop(monto, this.dataCobroUnionCoop()?.tasa, this.dataCobroUnionCoop()?.tope)
+        : 0;
+    }
     
+    const garantia = this.garantiaSeleccionada();
+    if(!garantia) return 0;
 
-    // Si aún no se ha cargado la base inicial, no hay cambios
-    if (!iniciales) return false;
-
-    // Comparamos los IDs ordenados (ej. idCuenta o lngIdCuenta)
-    const idsIniciales = iniciales.map(x => x.lngRadicado).sort().join(',');
-    const idsActuales = actuales.map(x => x.lngRadicado).sort().join(',');
-
-    return idsIniciales !== idsActuales;
+    return this.calcularCobroGarantiaExterna(monto, garantia);
   });
 
-  // readonly desembolso = computed(() =>
-  //   this.deducibles().reduce((acc, value) => acc + value.cuota, 0)
-  // );
+  readonly esUnionCoop = computed(() =>
+    this.idTipoGarantia() === GarantiaEnum.Admisible ||
+    this.idTipoGarantia() === GarantiaEnum.NoAdmisible
+  );
 
+  readonly tipoCobroText = computed(() => {
+    if(!this.idTipoGarantia()) return 'Otros cobros';
+
+    if (this.esUnionCoop()) {
+      return 'UnionCoop';
+    }
+
+    return 'Fondo de garantía';
+  });
+
+  readonly desembolso = computed(() =>
+    this.monto() - this.totalDeducibles() - this.otrosCobros() - this.saldoACancelar()
+  );
+
+  readonly periodoInteresMeses = computed(() =>
+    PERIODOS_MESES[this.idPeriodoInteresSignal() as keyof typeof PERIODOS_MESES]
+  );
+
+  readonly plazoEnMeses = computed(() =>
+    +this.plazoSignal() * this.periodoInteresMeses()
+  );
+
+  readonly esTipoGarantiaInvalidaPlazo = computed(() => {
+    if(!this.garantiaSeleccionada() || this.garantiaSeleccionada()?.plazo === null) return false;
+    const plazoEnMeses = +this.plazoSignal() * this.periodoInteresMeses();
+    return plazoEnMeses !== this.garantiaSeleccionada()?.plazo;
+  });
 
   // #endregion
 
@@ -243,16 +282,31 @@ export class TabNegociacionComponent {
   ];
   mensajeAsesorExtNoEncontrado = ERP_MESSAGES.ASESOR_EXT_NO_ENCONTRADO;
 
-  saldosVigentesAsesoria: SaldosVigentesResponse[] = [];
+  ultimaDataAlEditar?: string;
+  idTipoGarantia = toSignal(this.negF.idTipoGarantia.valueChanges, {
+    initialValue: this.negF.idTipoGarantia.value
+  });
 
+  idPeriodoInteresSignal = toSignal(this.negF.selectPeriodoInteres.valueChanges, {
+    initialValue: this.negF.selectPeriodoInteres.value
+  });
+  ultimoCalculo?: string;
   // #endregion
 
 
   // #region Variables privadas
   private destroy$ = new Subject<void>();
-  private ultimoCalculo?: string;
   private controlesAValidarCalculo: NombreControl[] = ['idProducto', 'producto', 'idLinea', 'selectSistema', 'selectPeriodoCapital', 'selectPeriodoInteres', 'selectFormaPago', 'monto', 'plazo', 'selectGarantia'];
+  private monto = toSignal(
+    this.negF.monto.valueChanges.pipe(
+      map(val => Number(val) || 0)
+    ),
+    { initialValue: Number(this.negF.monto.value) || 0 }
+  );
 
+  private plazoSignal = toSignal(this.negF.plazo.valueChanges, {
+    initialValue: this.negF.plazo.value
+  });
   // #endregion
 
   // #region Constructor
@@ -263,22 +317,11 @@ export class TabNegociacionComponent {
     private asesoriaTerminoServices: AsesoriaTerminoService,
     private garantiasService: GarantiasService,
     private loading: LoadingService
-  ) { 
-
-    effect(() => {
-      const actuales = this.saldosVigentes();
-      if (this.saldosIniciales() === null && actuales.length > 0) {
-        this.saldosIniciales.set(structuredClone(actuales));
-      }
-    });
-  }
+  ) { }
   // #endregion
 
 
   // #region Getters
-  get periodoInteresMeses() {
-    return PERIODOS_MESES[this.negF.selectPeriodoInteres.value as keyof typeof PERIODOS_MESES];
-  }
 
   get detalleGarantiasVisible() {
     const idGarantia = this.negF.idGarantia.value ?? this.negF.selectGarantia.value;
@@ -290,12 +333,7 @@ export class TabNegociacionComponent {
     return +this.negF.periodoGracia.value! < +this.negF.plazo.value;
   }
 
-  get desembolso() {
-    return (+(this.negF.monto.value ?? 0)) - this.totalDeducibles() - this.saldoACancelar();
-  }
-
   get calculoVigente(): boolean {
-
     if (!this.ultimoCalculo) {
       return false;
     }
@@ -305,8 +343,8 @@ export class TabNegociacionComponent {
     ) === this.ultimoCalculo;
   }
 
-  get botonesVisibles() {
-    if(!this.idOperacion) return false;
+  get esModoEdicion() {
+    if (!this.idOperacion) return false;
     return [IdOperacion.NuevaAsesoria, IdOperacion.Editar].includes(this.idOperacion);
   }
 
@@ -314,9 +352,18 @@ export class TabNegociacionComponent {
     return this.formEncabezado().controls.idOperacion.value;
   }
 
-  get haCambiadoSaldosVigentes() {
-    return this.saldosVigentes().some(s => s.seleccionado === false);
+  get saldosVigentesCambio(): boolean {
+    const saldosActuales = this.saldosVigentes().filter(s => s.seleccionado)
+      .filter(s => s.seleccionado)
+      .map(s => s.lngRadicado)
+      .sort((a, b) => a - b);  
+    
+    const saldosOriginales = this.saldosVigentesOriginalesRadicados().sort((a, b) => a - b);
+    return JSON.stringify(saldosActuales) !== JSON.stringify(saldosOriginales);
   }
+
+  // get 
+
 
   // #endregion
 
@@ -328,6 +375,9 @@ export class TabNegociacionComponent {
 
     this.gestionCreditoService.getFormasPago()
       .subscribe(data => this.formasPago = data);
+
+    this.gestionCreditoService.getDataCobroUnionCoop()
+      .subscribe(data => this.dataCobroUnionCoop.set(data));
 
     const { idProducto, producto, selectSistema, selectPeriodoCapital, selectPeriodoInteres, selectFormaPago, monto, plazo, selectGarantia } = this.negF;
 
@@ -357,7 +407,7 @@ export class TabNegociacionComponent {
           nombreAsesorExterno.enable();
           this.asesorExtBtnDisabled = false;
         }
-        
+
         if (this.esCuotaVariable(idSistema)) {
           selectPeriodoCapital.enable();
           selectPeriodoInteres.enable();
@@ -427,7 +477,7 @@ export class TabNegociacionComponent {
       .pipe(takeUntil(this.destroy$))
       .subscribe(idFormaPago => {
         if (idFormaPago == null) return;
-        this.negF.selectGarantia.enable();
+        this.negF.selectGarantia.enable({ emitEvent: false });
         this.actualizarGarantiasValidas(idFormaPago);
         this.actualizarLimitesPlazos();
         this.actualizarLimitesMonto();
@@ -491,73 +541,12 @@ export class TabNegociacionComponent {
     this.gestionCreditoService.buscarTiposGarantias(null, nombre);
 
   onTipoGarantiaSeleccionada(tipoGarantia: TiposGarantiasResponse) {
-
+    this.garantiaSeleccionada.set(tipoGarantia);
   }
 
   emitirDeducibles(ded: DeduciblesResponse[]) {
     this.deduciblesChange.emit(ded);
   }
-
-  // cargarNegociacion() {
-  //   const idAsesoria = this.formEncabezado()?.controls.idAsesoria.value;
-
-  //   if (!idAsesoria) {
-  //     return;
-  //   }
-
-  //   this.loading.show();
-  //   this.gestionCreditoService.consultarNegociacion(idAsesoria).subscribe(
-  //     {
-  //       next: result => {
-  //         this.loading.hide();
-  //         const { primerApellidoAsesor: pa, segundoApellidoAsesor: sa, primerNombreAsesor: pn, segundoNombreAsesor: sn,
-  //           primerApellidoAsesorExterno: paE, segundoApellidoAsesorExterno: saE, primerNombreAsesorExterno: pnE, segundoNombreAsesorExterno: snE
-  //         } = result;
-  //         const nombreAsesor = concatWithSpace(pa, sa, pn, sn);
-  //         const nombreAsesorExterno = concatWithSpace(paE, saE, pnE, snE);
-
-  //         this.formNegociacion.patchValue({
-  //           idProducto: result.idProducto,
-  //           producto: result.producto,
-  //           idLinea: result.idLinea,
-  //           linea: result.linea,
-  //           sistema: result.sistema,
-  //           formaPago: result.formaPago,
-  //           periodoCapital: result.periodoCapital,
-  //           periodoInteres: result.periodoInteres,
-  //           monto: result.monto.toString(),
-  //           plazo: result.plazo.toString(),
-  //           periodoGracia: result.diasGracia.toString(),
-  //           idGarantia: result.idGarantia,
-  //           garantia: result.garantia,
-  //           idTipoGarantia: result.idTipoGarantia,
-  //           tipoGarantia: result.tipoGarantia,
-  //           idAsesor: result.idAsesor,
-  //           nombreAsesor,
-  //           idAsesorExterno: result.idAsesorExterno,
-  //           nombreAsesorExterno,
-  //           tasaPeriodica: result.tasaPeriodica,
-  //           tasaNominal: result.tasaNominal,
-  //           tasaEfectiva: result.tasaEfectiva,
-  //           indicador: result.siglaIndicador,
-  //           puntos: result.puntos
-  //         });
-  //         this.valorPrestamo = result.monto;
-  //         this.totalCuota = result.cuota + this.totalDeducibles();
-  //         this.loading.show();
-  //         this.cargarGarantias().subscribe(() => {
-  //           this.loading.hide();
-  //         });
-
-
-  //       },
-  //       error: () => {
-  //         this.loading.hide()
-  //       }
-  //     }
-  //   )
-  // }
-
 
   cargarNegociacionEnFormulario(neg: ConsultarNegociacionAsesoriaCreditoResponse) {
 
@@ -583,7 +572,7 @@ export class TabNegociacionComponent {
       idPeriodoInteres: neg.idPeriodoInteres,
       monto: neg.monto + '',
       plazo: neg.plazo + '',
-      periodoGracia: (neg.diasGracia / 30) + '',
+      periodoGracia: neg.diasGracia ? String(neg.diasGracia / 30) : '',
       idGarantia: neg.idGarantia,
       garantia: neg.garantia,
       idTipoGarantia: neg.idTipoGarantia,
@@ -600,7 +589,9 @@ export class TabNegociacionComponent {
     });
 
     this.valorPrestamo = neg.monto;
-    this.totalCuota = neg.cuota + this.totalDeducibles();
+    this.totalCuota = neg.cuota;
+    this.incluyeUnionCoop.set(neg.incluyeUnionCoop);
+
   }
 
   habilitarEstadoInputProd(focus: boolean = true) {
@@ -621,7 +612,7 @@ export class TabNegociacionComponent {
   }
 
   resetearFormularioNeg() {
-    this.formNegociacion.reset(this.negociacionFormEstadoInicial, { emitEvent: false });
+    this.formNegociacion.reset(this.negociacionFormEstadoInicial);
     this.productoBtnDisabled = true;
     this.lineaBtnDisabled = true;
     this.tipoGarantiaBtnDisabled = true;
@@ -654,7 +645,7 @@ export class TabNegociacionComponent {
         this.lineaSeleccionada = linea;
         this.negF.periodoGracia.setValidators([Validators.max((this.lineaSeleccionada.diasGracia ?? 0) / 30)]);
         this.negF.plazo.updateValueAndValidity();
-        this.sistemas = obtenerSistemasPermitidos(linea.tipoConfiguracionSistema/* , linea.sigla */);
+        this.sistemas = obtenerSistemasPermitidos(linea.tipoConfiguracionSistema);
         if (linea.sigla === 'CROT') {
           this.negF.selectSistema.reset({ value: TipoSistemas.CuotaVariable, disabled: true });
           return;
@@ -805,7 +796,7 @@ export class TabNegociacionComponent {
   }
   //Fin cambiar garantías
 
-  onClickCalcular() {    
+  onClickCalcular() {
     this.controlesAValidarCalculo.forEach(nombre =>
       this.negF[nombre]?.markAsTouched()
     );
@@ -815,12 +806,12 @@ export class TabNegociacionComponent {
     );
 
     const numeroDocumento = this.formEncabezado().controls.numeroDocumento.value?.trim();
-    if (hayErrores || !numeroDocumento) {
+    if (hayErrores || !numeroDocumento || this.esTipoGarantiaInvalidaPlazo()) {
       return;
     }
 
     const { idLinea, selectSistema, selectFormaPago, selectPeriodoCapital, selectPeriodoInteres, monto, plazo, selectGarantia, periodoGracia } = this.formNegociacion.getRawValue();
-    const plazoEnDias = +plazo! * this.periodoInteresMeses * 30;
+    const plazoEnDias = +plazo! * this.periodoInteresMeses() * 30;
     const combinacionElegida = this.obtenerCombinacionesFiltradas()
       .find(c =>
         (monto === null || Number(monto) >= c.montoMinimo && Number(monto) <= c.montoMaximo) &&
@@ -877,7 +868,7 @@ export class TabNegociacionComponent {
   }
 
   onClickGuardar() {
-    const controlesValidarGuardado: NombreControl[] = ['idTipoGarantia', 'tipoGarantia', 'idAsesor', 'nombreAsesor', 'idAsesorExterno', 'nombreAsesorExterno'];
+    const controlesValidarGuardado: NombreControl[] = ['idTipoGarantia', 'tipoGarantia', 'idAsesor', 'nombreAsesor'];
     const controlesAValidar = [...this.controlesAValidarCalculo, ...controlesValidarGuardado];
 
     controlesAValidar.forEach(nombre =>
@@ -888,11 +879,11 @@ export class TabNegociacionComponent {
       nombre => this.negF[nombre]?.invalid
     );
 
-    if (hayErrores) {
+    if (hayErrores || this.esTipoGarantiaInvalidaPlazo()) {
       return;
     }
 
-    if (this.desembolso <= 0) {
+    if (this.desembolso() <= 0) {
       this.notif.warning(ERP_TOAST.WARNING, 'El desembolso debe ser un valor mayor a cero.', ConfiguracionNotificacion.configRightTop);
       return
     }
@@ -902,12 +893,13 @@ export class TabNegociacionComponent {
       idAsesorExterno: this.negF.idAsesorExterno.value!,
       idOficina: this.formEncabezado().controls.idOficina.value!,
       idTipoGarantia: this.negF.idTipoGarantia.value!,
+      incluyeUnionCoop: this.incluyeUnionCoop(),
       calcularData: this.obtenerParametrosCalculo(),
       canalesContacto: this.obtenerCanalesSeleccionados(),
       saldosVigentesIdCuenta: this.saldosVigentes().filter(s => s.seleccionado).map(s => s.lngIdCuenta)
     };
 
-    if (this.asociadoForm().controls.idTipoDocumento.value) { 
+    if (this.asociadoForm().controls.idTipoDocumento.value) {
       request.nuevaPersonaInfo = {
         idTipoDocumento: this.asociadoForm().controls.idTipoDocumento.value!,
         tipoDocumento: this.asociadoForm().controls.tipoDocumento.value!,
@@ -924,8 +916,38 @@ export class TabNegociacionComponent {
     this.gestionCreditoService.guardarAsesoriaCredito(request).subscribe({
       next: idAsesoriaCreada => {
         this.loading.hide();
-        this.asesoriaGuardada.emit({ idAsesoria: idAsesoriaCreada, accion: 'CREADA' });
-        this.notif.success(ERP_TOAST.SUCCESS, 'La asesoría se guardó correctamente.', ConfiguracionNotificacion.configRightTop);
+        swal.fire({
+          title: 'Advertencia',
+          text: '',
+          html: '¿Desea continuar con la radicación?',
+          icon: 'warning',
+          showCancelButton: true,
+          confirmButtonText: 'Si',
+          cancelButtonText: 'No',
+          confirmButtonColor: 'rgb(13,165,80)',
+          cancelButtonColor: 'rgb(160,0,87)',
+          allowOutsideClick: false,
+          allowEscapeKey: false
+        }).then((result: any) => {
+          if (!result.value) {
+            this.asesoriaGuardada.emit({ idAsesoria: idAsesoriaCreada, asesoriaRequest: request, accion: 'CREADA' });
+            this.notif.success(ERP_TOAST.SUCCESS, 'La asesoría se guardó correctamente.', ConfiguracionNotificacion.configRightTop);
+            return;
+          }
+          this.loading.show();
+          this.gestionCreditoService.radicarAsesoria(idAsesoriaCreada).subscribe({
+            next: () => {
+              this.asesoriaGuardada.emit({ idAsesoria: idAsesoriaCreada, asesoriaRequest: request, accion: 'CREADA' });
+              this.notif.success(ERP_TOAST.SUCCESS, 'La asesoría se guardó correctamente.', ConfiguracionNotificacion.configRightTop);
+              this.loading.hide();
+              this.flujo.cambiarTab('radicacion');
+            }, 
+            error: () => {
+              this.loading.hide();
+            }
+          })
+
+        });
       },
       error: (err: HttpErrorResponse) => {
         this.loading.hide();
@@ -936,7 +958,7 @@ export class TabNegociacionComponent {
 
         this.notif.error(ERP_TOAST.ERROR, ERP_MESSAGES.ERROR_INESPERADO, ConfiguracionNotificacion.configRightTop);
       }
-    })
+    });
   }
 
 
@@ -958,11 +980,17 @@ export class TabNegociacionComponent {
       nombre => this.negF[nombre]?.invalid
     );
 
-    if (hayErrores) {
+    if (hayErrores || this.esTipoGarantiaInvalidaPlazo()) {
       return;
     }
 
-    if (this.desembolso <= 0) {
+    const dataActual = this.obtenerDataEditable();    
+    if (this.ultimaDataAlEditar === dataActual) {
+      this.notif.warning(ERP_TOAST.WARNING, 'No se han realizado cambios para actualizar.', ConfiguracionNotificacion.configRightTop);
+      return;
+    }
+
+    if (this.desembolso() <= 0) {
       this.notif.warning(ERP_TOAST.WARNING, 'El desembolso debe ser un valor mayor a cero.', ConfiguracionNotificacion.configRightTop);
       return
     }
@@ -972,8 +1000,10 @@ export class TabNegociacionComponent {
       idAsesor: this.negF.idAsesor.value!,
       idOficina: this.formEncabezado().controls.idOficina.value!,
       idTipoGarantia: this.negF.idTipoGarantia.value!,
+      incluyeUnionCoop: this.incluyeUnionCoop(),
       calcularData: this.obtenerParametrosCalculo(),
-      saldosVigentesIdCuenta: this.saldosVigentes().filter(s => s.seleccionado).map(s => s.lngIdCuenta)
+      saldosVigentesIdCuenta: this.saldosVigentes().filter(s => s.seleccionado).map(s => s.lngIdCuenta),
+      canalesContacto: this.obtenerCanalesSeleccionados()
     };
 
     this.loading.show();
@@ -993,8 +1023,28 @@ export class TabNegociacionComponent {
         this.notif.error(ERP_TOAST.ERROR, ERP_MESSAGES.ERROR_INESPERADO, ConfiguracionNotificacion.configRightTop);
       }
     })
+  }
 
+  onToggleOtrosCobros(event: Event): void {
+    const checked = (event.target as HTMLInputElement).checked;
+    this.incluyeUnionCoop.set(checked);
+  }
 
+  public obtenerDataEditable(): string {
+    const { puntos, indicador, ...rest } = this.formNegociacion.getRawValue();
+    const saldosSeleccionados = this.saldosVigentes()
+      .filter(s => s.seleccionado)
+      .map(s => s.lngRadicado)
+      .sort((a, b) => a - b);      
+
+    const dataActual = {
+      form: rest,
+      canalesContacto: this.obtenerCanalesSeleccionados().sort((a, b) => a - b),
+      saldosVigentes: saldosSeleccionados,
+      incluyeUnionCoop: this.incluyeUnionCoop()
+    };
+
+    return JSON.stringify(dataActual);
   }
 
   // #endregion
@@ -1075,8 +1125,6 @@ export class TabNegociacionComponent {
       return;
     }
 
-
-
     const idPeriodoInteres = this.negF.selectPeriodoInteres.value;
     if (idPeriodoInteres == null) return;
 
@@ -1107,7 +1155,7 @@ export class TabNegociacionComponent {
     const plazo = this.negF.plazo.value;
     let combinaciones = this.obtenerCombinacionesFiltradas();
     if (plazo) {
-      const plazoEnDias = +plazo * this.periodoInteresMeses * 30;
+      const plazoEnDias = +plazo * this.periodoInteresMeses() * 30;
       combinaciones = combinaciones.filter(c => plazoEnDias >= c.plazoMinimo && plazoEnDias <= c.plazoMaximo)
     }
 
@@ -1196,6 +1244,20 @@ export class TabNegociacionComponent {
       .map(([nombreControl]) => CANALES_CONTACTO_IDS[nombreControl]);
   }
 
+  private calcularCobroUnionCoop(monto: number, tasa?: number | null, tope?: number | null): number {
+    if (tasa == null || tope == null) return 0;
+    return Math.min(monto, tope) * tasa;
+  }
+
+  private calcularCobroGarantiaExterna(monto: number, garantia: TiposGarantiasResponse): number {
+    const { idTransaccion, tasa, iva } = garantia;
+    if (!idTransaccion || tasa == null) return 0;
+
+    const comision = monto * tasa;
+    const valorIva = iva != null ? comision * iva : 0;
+
+    return comision + valorIva;
+  }
 
   // #endregion
 

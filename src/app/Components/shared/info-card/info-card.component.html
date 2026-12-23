@@ -1,0 +1,30 @@
+<div class="info-card-wrapper box-form"
+  [class.borde-superior]="bordeSuperior"
+  [class.borde-inferior]="bordeInferior"
+  [class.fondo-blanco]="fondoBlanco">
+
+  <div class="info-card custom-scroll">
+
+    <ng-container *ngFor="let item of items; let ultimo = last">
+
+      <div class="info-card-item"
+        [ngClass]="item.claseItem || ''"
+        [class.negrita-descripcion]="negrita === 'descripcion'">
+
+        <span class="info-card-item-title">
+          {{ item.titulo }}
+        </span>
+
+        <span class="info-card-item-text truncate"
+          [ngClass]="item.claseDescripcion || ''">
+          {{ item.descripcion }}
+        </span>
+
+      </div>
+
+      <div *ngIf="!ultimo" class="border"></div>
+
+    </ng-container>
+
+  </div>
+</div>

@@ -7,12 +7,25 @@ import { Observable, of } from 'rxjs';
     providedIn: 'root'
 })
 
+
+
 export class TransaccionesCajaService {
     private url: string = "";
+    private urlCoreRoute: string = "";
+    private urlCoreRouteConv: string = "";
+    private urlFramewRoute: string = "";
 
-    constructor(private _http: HttpClient, private environment: EnvironmentService) { }
+
+
+    constructor(private _http: HttpClient, private environment: EnvironmentService) {
+        this.urlCoreRoute = this.environment.UrlCore + '/api/TransaccionesCaja';
+        this.urlCoreRouteConv = this.environment.UrlCore + '/api/TransaccionesConvenios';
+        this.urlFramewRoute = this.environment.Url;
+    }
+
+
     ObtenerListaCatProductos(): Observable<any> {
-        this.url = `${this.environment.Url}/ObtenerListaCatProductos`;
+        this.url = `${this.urlCoreRoute}/ObtenerListaCatProductos`;
         return this._http.get<any>(this.url);
     }
 
@@ -34,27 +47,27 @@ export class TransaccionesCajaService {
 
 
     ObtenerProductosAhorroTransa(Documento: string, Tipo: number): Observable<any> {
-        this.url = `${this.environment.Url}/ObtenerProductosAhorroTransa?Documento=` + Documento + `&Tipo=` + Tipo;
+        this.url = `${this.urlCoreRoute}/ObtenerProductosAhorroTransa?Documento=` + Documento + `&Tipo=` + Tipo;
         return this._http.get<any>(this.url);
     }
 
     ObtenerProductoAporteTransa(Documento: string): Observable<any> {
-        this.url = `${this.environment.Url}/ObtenerProductoAporteTransa?Documento=` + Documento;
+        this.url = `${this.urlCoreRoute}/ObtenerProductoAporteTransa?Documento=` + Documento;
         return this._http.get<any>(this.url);
     }
 
     ObtenerProductosCarteraTransa(Documento: string): Observable<any> {
-        this.url = `${this.environment.Url}/ObtenerProductosCarteraTransa?Documento=` + Documento;
+        this.url = `${this.urlCoreRoute}/ObtenerProductosCarteraTransa?Documento=` + Documento;
         return this._http.get<any>(this.url);
     }
 
     ObtenerProductoSeguroTransa(Documento: string): Observable<any> {
-        this.url = `${this.environment.Url}/ObtenerProductoSeguroTransa?Documento=` + Documento;
+        this.url = `${this.urlCoreRoute}/ObtenerProductoSeguroTransa?Documento=` + Documento;
         return this._http.get<any>(this.url);
     }
 
     ObtenerProductosConveniosTransa(Documento: string): Observable<any> {
-        this.url = `${this.environment.Url}/ObtenerResumenContrato?Documento=` + Documento;
+        this.url = `${this.urlCoreRouteConv}/ObtenerResumenContrato?Documento=` + Documento;
         return this._http.get<any>(this.url);
     }
 
@@ -65,7 +78,7 @@ export class TransaccionesCajaService {
         };
 
         return this._http.get<any>(
-            `${this.environment.Url}/ObtenerEncabezadoTransa`,
+            `${this.urlCoreRoute}/ObtenerEncabezadoTransa`,
             { params }
         );
     }
@@ -77,28 +90,28 @@ export class TransaccionesCajaService {
         };
 
         return this._http.get<any>(
-            `${this.environment.Url}/ObtenerEncabezadoNombreTransa`,
+            `${this.urlCoreRoute}/ObtenerEncabezadoNombreTransa`,
             { params }
         );
     }
 
     RecaudarOlivos(Solicitud: any): Observable<any> {
-        this.url = `${this.environment.Url}/RecaudarOlivos`;
+        this.url = `${this.urlCoreRouteConv}/RecaudarOlivos`;
         return this._http.post<any>(this.url, Solicitud);
     }
 
     GenerarPDFTransaccion(data: any): Observable<any> {
-        this.url = `${this.environment.Url}/GenerarPDFTransaccion`;
+        this.url = `${this.urlCoreRoute}/GenerarPDFTransaccion`;
         return this._http.post<any>(this.url, data);
     }
 
     ObtenerTransaccionxPerfil(IdPerfil: any): Observable<any> {
-        this.url = `${this.environment.Url}/ObtenerTransaccionxPerfil`;
+        this.url = `${this.urlCoreRoute}/ObtenerTransaccionxPerfil`;
         return this._http.post<any>(this.url, IdPerfil);
     }
 
     ObtenerAutorizadosTransa(IdCuenta: number): Observable<any> {
-        this.url = `${this.environment.Url}/ObtenerAutorizados?lngCuenta=` + IdCuenta;
+        this.url = `${this.urlCoreRoute}/ObtenerAutorizados?lngCuenta=` + IdCuenta;
         return this._http.get<any>(this.url);
     }
 
@@ -109,18 +122,18 @@ export class TransaccionesCajaService {
         };
 
         return this._http.get<any>(
-            `${this.environment.Url}/ValidarEstadoTaquilla`,
+            `${this.urlCoreRoute}/ValidarEstadoTaquilla`,
             { params }
         );
     }
 
     ObtenerIndicadores(): Observable<any> {
-        this.url = `${this.environment.Url}/ObtenerIndicadores`;
+        this.url = `${this.urlCoreRoute}/ObtenerIndicadores`;
         return this._http.get<any>(this.url);
     }
 
     ObtenerCuentaTesoreria(IdOficina: number): Observable<any> {
-        this.url = `${this.environment.Url}/ObtenerCuentaTesoreria?IdOficina=` + IdOficina;
+        this.url = `${this.urlCoreRoute}/ObtenerCuentaTesoreria?IdOficina=` + IdOficina;
         return this._http.get<any>(this.url);
     }
 
@@ -134,35 +147,34 @@ export class TransaccionesCajaService {
         };
 
         return this._http.get<any>(
-            `${this.environment.Url}/ObtenerProductoCuentaTransa`,
+            `${this.urlCoreRoute}/ObtenerProductoCuentaTransa`,
             { params }
         );
     }
 
     ObtenerOtrasTransacciones(IdPerfil: any): Observable<any> {
-        this.url = `${this.environment.Url}/ObtenerOtrasTransacciones`;
+        this.url = `${this.urlCoreRoute}/ObtenerOtrasTransacciones`;
         return this._http.post<any>(this.url, IdPerfil);
     }
 
-    GuardarTransaccion(Solicitud: any, Cheque: any, ChequeRet: any): Observable<any> {
-        this.url = `${this.environment.Url}/GuardarTransaccion`;
+    GuardarTransaccion(Solicitud: any, Cheque: any, ChequeRet: any, Sarlaft: any): Observable<any> {
+        this.url = `${this.urlCoreRoute}/GuardarTransaccion`;
 
         const body = {
             transaccion: Solicitud,
             chequeDto: Cheque,
-            ChequeRetDto: ChequeRet
+            chequeRetDto: ChequeRet,
+            sarlaft: Sarlaft
         };
 
         return this._http.post<any>(this.url, body);
     }
 
-    GuardarTransaccionPagoObligacion(IdCuenta: number, PagoTotal: number, Data: any): Observable<any> {
-        this.url = `${this.environment.Url}/GuardarTransaccionPagoObligacion`;
+    GuardarTransaccionPagoObligacion(Solicitud: any): Observable<any> {
+        this.url = `${this.urlCoreRoute}/GuardarTransaccionPagoObligacion`;
 
         const body = {
-            IdCuenta: IdCuenta,
-            PagoTotal: PagoTotal,
-            Data: Data
+            Data: Solicitud
         };
 
         return this._http.post<any>(this.url, body);
@@ -175,7 +187,7 @@ export class TransaccionesCajaService {
         };
 
         return this._http.get<any>(
-            `${this.environment.Url}/ValidarAutorizaNovedad`,
+            `${this.urlCoreRoute}/ValidarAutorizaNovedad`,
             { params }
         );
     }
@@ -187,28 +199,31 @@ export class TransaccionesCajaService {
         };
 
         return this._http.get<any>(
-            `${this.environment.Url}/ValidarCheque`,
+            `${this.urlCoreRoute}/ValidarCheque`,
             { params }
         );
     }
 
-    ObtenerValidadora(IdUsuario: number): Observable<any> {
-        this.url = `${this.environment.Url}/ObtenerValidadora?IdUsuario=` + IdUsuario;
-        return this._http.get<any>(this.url);
+    ObtenerValidadora(IdUsuario: number): Observable<string> {
+        this.url = `${this.urlCoreRoute}/ObtenerValidadora?IdUsuario=${IdUsuario}`;
+
+        return this._http.get(this.url, {
+            responseType: 'text'
+        });
     }
 
     ObtenerListas(): Observable<any> {
-        this.url = `${this.environment.Url}/ObtenerListas`;
+        this.url = `${this.urlFramewRoute}/ObtenerListas`;
         return this._http.get<any>(this.url);
     }
 
     ObtenerRemesas(): Observable<any> {
-        this.url = `${this.environment.Url}/ObtenerRemesas`;
+        this.url = `${this.urlCoreRoute}/ObtenerRemesas`;
         return this._http.get<any>(this.url);
     }
 
     ObtenerConvenioRecaudo(IdConvenio: number, Nombre: string): Observable<any[]> {
-        const url = `${this.environment.Url}/ObtenerConvenioRecaudo`;
+        const url = `${this.urlCoreRoute}/ObtenerConvenioRecaudo`;
 
         const params = new HttpParams()
             .set('IdConvenio', IdConvenio)
@@ -218,22 +233,22 @@ export class TransaccionesCajaService {
     }
 
     ObtenerBancos(): Observable<any> {
-        this.url = `${this.environment.Url}/ObtenerBancos`;
+        this.url = `${this.urlCoreRoute}/ObtenerBancos`;
         return this._http.get<any>(this.url);
     }
 
     ObtenerBancosPuc(): Observable<any> {
-        this.url = `${this.environment.Url}/ObtenerBancosPuc`;
+        this.url = `${this.urlCoreRoute}/ObtenerBancosPuc`;
         return this._http.get<any>(this.url);
     }
 
     ObtenerCuentasBancos(IdUsuario: number): Observable<any> {
-        this.url = `${this.environment.Url}/ObtenerCuentasBancos?IdUsuario=` + IdUsuario;
+        this.url = `${this.urlCoreRoute}/ObtenerCuentasBancos?IdUsuario=` + IdUsuario;
         return this._http.get<any>(this.url);
     }
 
     ValidarChequeEmitido(CuentaPuc: number, Cheque: number): Observable<any[]> {
-        const url = `${this.environment.Url}/ValidarChequeEmitido`;
+        const url = `${this.urlCoreRoute}/ValidarChequeEmitido`;
 
         const params = new HttpParams()
             .set('CuentaPuc', CuentaPuc)
@@ -243,7 +258,7 @@ export class TransaccionesCajaService {
     }
 
     ObtenerChequeEmitido(IdPuc: number, Cheque: number): Observable<any[]> {
-        const url = `${this.environment.Url}/ObtenerChequeEmitido`;
+        const url = `${this.urlCoreRoute}/ObtenerChequeEmitido`;
 
         const params = new HttpParams()
             .set('IdPuc', IdPuc)
@@ -253,12 +268,12 @@ export class TransaccionesCajaService {
     }
 
     ObtenerReembolso(IdOficina: number): Observable<any> {
-        this.url = `${this.environment.Url}/ObtenerReembolso?IdOficina=` + IdOficina;
+        this.url = `${this.urlCoreRoute}/ObtenerReembolso?IdOficina=` + IdOficina;
         return this._http.get<any>(this.url);
     }
 
     ObtenerPagoCuposTD(IdCuenta: number, Desembolso: number, Corte: number, Compra: number, IdOficina: number, IdProducto: number, Consecutivo: number): Observable<any> {
-        const url = `${this.environment.Url}/ObtenerPagoCuposTD`;
+        const url = `${this.urlCoreRoute}/ObtenerPagoCuposTD`;
         const params = new HttpParams()
             .set('IdCuenta', IdCuenta)
             .set('Desembolso', Desembolso)
@@ -269,4 +284,47 @@ export class TransaccionesCajaService {
             .set('Consecutivo', Consecutivo);
         return this._http.get<any[]>(url, { params });
     }
+
+    ObtenerParametrosCompania(): Observable<any> {
+        this.url = `${this.urlCoreRoute}/ObtenerParametrosCompania`;
+        return this._http.get<any>(this.url);
+    }
+
+    ObtenerDatosTerceroSarlaft(Documento: string): Observable<any> {
+        this.url = `${this.urlCoreRoute}/ObtenerDatosTerceroSarlaft?Documento=` + Documento;
+        return this._http.get<any>(this.url);
+    }
+
+    ObtenerTiposGMF(): Observable<any> {
+        this.url = `${this.urlCoreRoute}/ObtenerTiposGMF`;
+        return this._http.get<any>(this.url);
+    }
+
+    ObtenerParamLineasCupo(): Observable<any> {
+        this.url = `${this.urlCoreRoute}/ObtenerParamLineasCupo`;
+        return this._http.get<any>(this.url);
+    }
+
+    ObtenerDatosRotatorio(IdCupo: number): Observable<any> {
+        const url = `${this.urlCoreRoute}/ObtenerDatosRotatorio?idCupo=` + IdCupo;
+        return this._http.get<any[]>(url);
+    }
+
+    ObtenerDeduciblesCupo(idProducto: number, idLinea: number, valorEfectivo: number): Observable<any> {
+        const url = `${this.urlCoreRoute}/ObtenerDeduciblesCupo`;
+        const params = new HttpParams()
+            .set('idProducto', idProducto)
+            .set('idLinea', idLinea)
+            .set('valorEfectivo', valorEfectivo)
+        return this._http.get<any[]>(url, { params });
+    }
+
+    SimularPagoCuota(idCuenta: number, valorAbono: number): Observable<any> {
+        const url = `${this.urlCoreRoute}/SimularPagoCuota`;
+        const params = new HttpParams()
+            .set('idCuenta', idCuenta)
+            .set('valorAbono', valorAbono)
+        return this._http.get<any[]>(url, { params });
+    }
+
 }

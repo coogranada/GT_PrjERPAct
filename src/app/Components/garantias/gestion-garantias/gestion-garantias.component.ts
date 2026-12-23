@@ -1,22 +1,21 @@
 import { Component } from '@angular/core';
-import { catchError, finalize, forkJoin, map, of } from 'rxjs';
-
+import { finalize, forkJoin } from 'rxjs';
 import { GestionGarantiasService } from '../../../Services/Garantias/gestion-garantias.service';
 import {
   ConsultarCreditosGarantiasResponse,
   GarantiaDisponible,
   GarantiaAsignada,
-  CodeudorBasico
+  MatricularGarantiasRequest,
+  LiberarGarantiaRequest,
+  LiberarGarantiasRequest,
+  GarantiaDisponibleVista
 } from '../../../Models/Garantias/gestion-garantias.model';
 import Swal from 'sweetalert2';
+import { StorageSecurity } from '../../../utils/storage-security.util';
+import { ToastrService } from 'ngx-toastr';
+import { ConfiguracionNotificacion } from '../../../../environments/config.noticaciones';
 
-export interface GarantiaDisponibleVista extends GarantiaDisponible {
-  idTerceroPropietario: number;
-  numeroDocumentoPropietario: string;
-  nombrePropietario: string;
-  esTitular: boolean;
-  indiceColorPropietario: number;
-}
+
 
 @Component({
   selector: 'app-gestion-garantias',
@@ -26,61 +25,31 @@ export interface GarantiaDisponibleVista extends GarantiaDisponible {
 })
 export class GestionGarantiasComponent {
 
-  // ============================================================
-  // BÚSQUEDA
-  // ============================================================
-
   numeroDocumento: string = '';
   consultarCancelados: boolean = false;
   nombreAsociado: string = '';
 
-  // ============================================================
-  // CRÉDITOS
-  // ============================================================
-
   creditos: ConsultarCreditosGarantiasResponse[] = [];
   creditoSeleccionado: ConsultarCreditosGarantiasResponse | null = null;
 
-  // ============================================================
-  // GARANTÍAS
-  // ============================================================
-
   garantiasDisponibles: GarantiaDisponibleVista[] = [];
   garantiasDisponiblesTitular: GarantiaDisponibleVista[] = [];
-  garantiasDisponiblesCodeudores: GarantiaDisponibleVista[] = [];
   garantiasAsignadas: GarantiaAsignada[] = [];
+  private garantiasDisponiblesBase: GarantiaDisponible[] = [];
 
   garantiaDisponibleSeleccionada: GarantiaDisponibleVista | null = null;
   garantiaAsignadaSeleccionada: GarantiaAsignada | null = null;
 
-  // ============================================================
-  // CODEUDORES
-  // ============================================================
-
-  codeudores: CodeudorBasico[] = [];
-
-  // ============================================================
-  // CARGAS
-  // ============================================================
-
   cargando: boolean = false;
   cargandoGarantias: boolean = false;
-  cargandoCodeudores: boolean = false;
-
-  // ============================================================
-  // MENSAJES
-  // ============================================================
 
   mensaje: string = '';
-  mensajeCodeudores: string = '';
   mensajeGarantiasDisponibles: string = '';
   mensajeGarantiasAsignadas: string = '';
 
-  constructor(private readonly gestionGarantiasService: GestionGarantiasService) { }
-
-  // ============================================================
-  // CONSULTA PRINCIPAL
-  // ============================================================
+  constructor(private readonly gestionGarantiasService: GestionGarantiasService,
+    private readonly notif: ToastrService
+  ) { }
 
   consultarCreditos(): void {
     const documento = this.numeroDocumento.trim();
@@ -88,7 +57,7 @@ export class GestionGarantiasComponent {
     this.limpiarResultadoConsulta();
 
     if (!documento) {
-      this.mensaje = 'Ingrese el número de documento.';
+      this.mostrarAdvertencia('Ingrese el número de documento.');
       return;
     }
 
@@ -101,169 +70,164 @@ export class GestionGarantiasComponent {
           this.creditos = creditos ?? [];
 
           if (this.creditos.length === 0) {
-            this.mensaje = this.consultarCancelados
-              ? 'El asociado no tiene créditos cancelados con garantía admisible.'
-              : 'El asociado no tiene créditos activos con garantía admisible.';
+          
+            this.gestionGarantiasService
+              .existeAsociado(documento)
+              .subscribe({
+              
+                next: (existe: boolean) => {
+                
+                  if (!existe) {
+                  
+                    this.mostrarAdvertencia(
+                      'No se encontró registro.'
+                    );
+                  
+                    return;
+                  }
+                
+                  const mensaje = this.consultarCancelados
+                    ? 'El asociado no tiene créditos cancelados con garantía admisible.'
+                    : 'El asociado no tiene créditos activos con garantía admisible.';
+                
+                  this.mostrarAdvertencia(mensaje);
+                },
+              
+                error: () => {
+                
+                  this.mostrarAdvertencia(
+                    'No fue posible validar el asociado.'
+                  );
+                }
+              });
+            
             return;
           }
 
           this.nombreAsociado = this.creditos[0].nombreAsociado;
-          this.seleccionarCredito(this.creditos[0]);
+          this.creditoSeleccionado = this.creditos[0];
+          this.consultarGarantiasIniciales(this.creditos[0]);
         },
         error: (error: any) => {
           this.limpiarResultadoConsulta();
-          this.mensaje = this.obtenerMensajeError(error);
+          this.mostrarError(this.obtenerMensajeError(error));
         }
       });
   }
 
-  // ============================================================
-  // SELECCIÓN DE CRÉDITO
-  // ============================================================
+  private mostrarAdvertencia(mensaje: string): void {
+    this.notif.warning(
+      'Advertencia',
+      mensaje,
+      ConfiguracionNotificacion.configRightTop
+    );
+  }
 
-  seleccionarCredito(credito: ConsultarCreditosGarantiasResponse): void {
-    if (this.cargandoGarantias || this.cargandoCodeudores) return;
-    if (this.creditoSeleccionado?.idCuenta === credito.idCuenta) return;
+  private mostrarError(mensaje: string): void {
+    this.notif.error(
+      'Error',
+      mensaje,
+      ConfiguracionNotificacion.configRightTop
+    );
+  }
+
+  private consultarGarantiasIniciales(
+    credito: ConsultarCreditosGarantiasResponse
+  ): void {
+    this.cargandoGarantias = true;
+
+    forkJoin({
+      disponibles:
+        this.gestionGarantiasService.obtenerGarantiasDisponibles(
+          credito.idTercero
+        ),
+
+      asignadas:
+        this.gestionGarantiasService.obtenerGarantiasAsignadas(
+          credito.idCuenta
+        )
+    })
+      .pipe(finalize(() => this.cargandoGarantias = false))
+      .subscribe({
+        next: ({ disponibles, asignadas }) => {
+          this.garantiasDisponiblesBase = disponibles ?? [];
+          this.garantiasAsignadas = asignadas ?? [];
+
+          this.construirGarantiasDisponibles(credito);
+          this.actualizarMensajesGarantias();
+        },
+        error: (error: any) => {
+          this.garantiasDisponiblesBase = [];
+          this.garantiasDisponibles = [];
+          this.garantiasDisponiblesTitular = [];
+          this.garantiasAsignadas = [];
+
+          const mensaje = this.obtenerMensajeError(error);
+
+          this.mensajeGarantiasDisponibles = mensaje;
+          this.mensajeGarantiasAsignadas = mensaje;
+        }
+      });
+  }
+
+  private construirGarantiasDisponibles(
+    credito: ConsultarCreditosGarantiasResponse
+  ): void {
+    const disponiblesFiltradas = this.excluirGarantiasYaAsignadas(
+      this.garantiasDisponiblesBase,
+      this.garantiasAsignadas
+    );
+
+    this.garantiasDisponiblesTitular = disponiblesFiltradas.map(
+      garantia => this.crearGarantiaVistaTitular(garantia, credito)
+    );
+
+    this.consolidarGarantiasDisponibles();
+  }
+
+  private consultarGarantiasAsignadasCredito(
+    credito: ConsultarCreditosGarantiasResponse
+  ): void {
+    this.cargandoGarantias = true;
+
+    this.gestionGarantiasService
+      .obtenerGarantiasAsignadas(credito.idCuenta)
+      .pipe(finalize(() => this.cargandoGarantias = false))
+      .subscribe({
+        next: (asignadas: GarantiaAsignada[]) => {
+          this.garantiasAsignadas = asignadas ?? [];
+
+          this.construirGarantiasDisponibles(credito);
+          this.actualizarMensajesGarantias();
+        },
+        error: (error: any) => {
+          this.garantiasAsignadas = [];
+
+          this.mensajeGarantiasAsignadas =
+            this.obtenerMensajeError(error);
+        }
+      });
+  }
+
+  seleccionarCredito(
+    credito: ConsultarCreditosGarantiasResponse
+  ): void {
+    if (this.cargandoGarantias) return;
+
+    if (this.creditoSeleccionado?.idCuenta === credito.idCuenta) {
+      return;
+    }
 
     this.creditoSeleccionado = credito;
-    this.limpiarResultadoGarantias();
-    this.consultarGarantiasCredito(credito);
+    this.garantiaDisponibleSeleccionada = null;
+    this.garantiaAsignadaSeleccionada = null;
+
+    this.consultarGarantiasAsignadasCredito(credito);
   }
 
   esCreditoSeleccionado(credito: ConsultarCreditosGarantiasResponse): boolean {
     return this.creditoSeleccionado?.idCuenta === credito.idCuenta;
   }
-
-  // ============================================================
-  // CONSULTA DE GARANTÍAS
-  // ============================================================
-
-  private consultarGarantiasCredito(credito: ConsultarCreditosGarantiasResponse): void {
-    this.cargandoGarantias = true;
-    this.cargandoCodeudores = true;
-
-    forkJoin({
-      disponiblesTitular: this.gestionGarantiasService.obtenerGarantiasDisponibles(
-        credito.idTercero,
-        credito.idCuenta
-      ),
-      asignadas: this.gestionGarantiasService.obtenerGarantiasAsignadas(credito.idCuenta),
-      codeudores: this.gestionGarantiasService.getCodeudoresBasico(credito.idCuenta)
-    }).subscribe({
-      next: ({ disponiblesTitular, asignadas, codeudores }) => {
-        this.garantiasAsignadas = asignadas ?? [];
-        this.codeudores = codeudores ?? [];
-
-        const titularFiltradas = this.excluirGarantiasYaAsignadas(
-          disponiblesTitular ?? [],
-          this.garantiasAsignadas
-        );
-
-        this.garantiasDisponiblesTitular = titularFiltradas.map(garantia =>
-          this.crearGarantiaVistaTitular(garantia, credito)
-        );
-
-        if (this.codeudores.length === 0) {
-          this.mensajeCodeudores = 'El crédito seleccionado no tiene codeudores.';
-          this.garantiasDisponiblesCodeudores = [];
-
-          this.consolidarGarantiasDisponibles();
-          this.actualizarMensajesGarantias();
-          this.finalizarCargaGarantias();
-          return;
-        }
-
-        this.consultarGarantiasTodosCodeudores(credito);
-      },
-      error: (error: any) => {
-        this.garantiasDisponibles = [];
-        this.garantiasDisponiblesTitular = [];
-        this.garantiasDisponiblesCodeudores = [];
-        this.garantiasAsignadas = [];
-        this.codeudores = [];
-
-        const mensaje = this.obtenerMensajeError(error);
-        this.mensajeGarantiasDisponibles = mensaje;
-        this.mensajeGarantiasAsignadas = mensaje;
-
-        this.finalizarCargaGarantias();
-      }
-    });
-  }
-
-  // ============================================================
-  // GARANTÍAS DE CODEUDORES
-  // ============================================================
-
-  private consultarGarantiasTodosCodeudores(credito: ConsultarCreditosGarantiasResponse): void {
-    const consultas = this.codeudores.map((codeudor: CodeudorBasico, indice: number) =>
-      this.gestionGarantiasService.obtenerGarantiasDisponibles(codeudor.idTercero, credito.idCuenta)
-        .pipe(
-          map((garantias: GarantiaDisponible[]) => ({
-            codeudor,
-            indice,
-            garantias: garantias ?? []
-          })),
-          catchError((error: any) => {
-            console.error(`Error consultando garantías del codeudor ${codeudor.idTercero}`, error);
-
-            return of({
-              codeudor,
-              indice,
-              garantias: [] as GarantiaDisponible[]
-            });
-          })
-        )
-    );
-
-    if (consultas.length === 0) {
-      this.garantiasDisponiblesCodeudores = [];
-      this.consolidarGarantiasDisponibles();
-      this.actualizarMensajesGarantias();
-      this.finalizarCargaGarantias();
-      return;
-    }
-
-    forkJoin(consultas)
-      .pipe(finalize(() => this.finalizarCargaGarantias()))
-      .subscribe({
-        next: (resultados) => {
-          this.garantiasDisponiblesCodeudores = resultados.flatMap(resultado => {
-            const filtradas = this.excluirGarantiasYaAsignadas(
-              resultado.garantias,
-              this.garantiasAsignadas
-            );
-
-            return filtradas.map(garantia =>
-              this.crearGarantiaVistaCodeudor(
-                garantia,
-                resultado.codeudor,
-                resultado.indice
-              )
-            );
-          });
-
-          this.consolidarGarantiasDisponibles();
-          this.actualizarMensajesGarantias();
-        },
-        error: (error: any) => {
-          console.error('Error consolidando garantías de los codeudores', error);
-
-          this.garantiasDisponiblesCodeudores = [];
-          this.consolidarGarantiasDisponibles();
-          this.actualizarMensajesGarantias();
-        }
-      });
-  }
-
-  private finalizarCargaGarantias(): void {
-    this.cargandoGarantias = false;
-    this.cargandoCodeudores = false;
-  }
-
-  // ============================================================
-  // CONSTRUCCIÓN DEL MODELO VISUAL
-  // ============================================================
 
   private crearGarantiaVistaTitular(
     garantia: GarantiaDisponible,
@@ -274,48 +238,38 @@ export class GestionGarantiasComponent {
       idTerceroPropietario: credito.idTercero,
       numeroDocumentoPropietario: credito.numeroDocumento,
       nombrePropietario: credito.nombreAsociado,
-      esTitular: true,
-      indiceColorPropietario: 0
     };
   }
 
-  private crearGarantiaVistaCodeudor(
-    garantia: GarantiaDisponible,
-    codeudor: CodeudorBasico,
-    indice: number
-  ): GarantiaDisponibleVista {
-    return {
-      ...garantia,
-      idTerceroPropietario: codeudor.idTercero,
-      numeroDocumentoPropietario: codeudor.numeroDocumento,
-      nombrePropietario: codeudor.nombreCompleto,
-      esTitular: false,
-      indiceColorPropietario: (indice % 5) + 1
-    };
-  }
 
   private consolidarGarantiasDisponibles(): void {
-    const mapa = new Map<string, GarantiaDisponibleVista>();
+    const mapaGarantias =
+      new Map<string, GarantiaDisponibleVista>();
 
-    [...this.garantiasDisponiblesTitular, ...this.garantiasDisponiblesCodeudores]
-      .forEach(garantia => mapa.set(this.obtenerLlaveGarantiaDisponible(garantia), garantia));
+    [
+      ...this.garantiasDisponiblesTitular,
+    ].forEach(garantia => {
+      const llave =
+        this.obtenerLlaveGarantiaBase(garantia);
 
-    this.garantiasDisponibles = Array.from(mapa.values());
+      if (!mapaGarantias.has(llave)) {
+        mapaGarantias.set(llave, garantia);
+      }
+    });
+
+    this.garantiasDisponibles =
+      Array.from(mapaGarantias.values());
   }
 
   private actualizarMensajesGarantias(): void {
     this.mensajeGarantiasDisponibles = this.garantiasDisponibles.length === 0
-      ? 'El titular y los codeudores no tienen garantías vigentes disponibles.'
+      ? 'El titular no tienen garantías vigentes disponibles.'
       : '';
 
     this.mensajeGarantiasAsignadas = this.garantiasAsignadas.length === 0
       ? 'El crédito no tiene garantías matriculadas.'
       : '';
   }
-
-  // ============================================================
-  // EXCLUIR GARANTÍAS YA ASIGNADAS
-  // ============================================================
 
   private excluirGarantiasYaAsignadas(
     disponibles: GarantiaDisponible[],
@@ -329,10 +283,6 @@ export class GestionGarantiasComponent {
       !asignadasIds.has(this.obtenerLlaveGarantiaBase(garantia))
     );
   }
-
-  // ============================================================
-  // SELECCIÓN DE GARANTÍAS
-  // ============================================================
 
   seleccionarGarantiaDisponible(garantia: GarantiaDisponibleVista): void {
     this.garantiaDisponibleSeleccionada = this.esGarantiaDisponibleSeleccionada(garantia)
@@ -364,250 +314,188 @@ export class GestionGarantiasComponent {
       === this.obtenerLlaveGarantiaAsignada(garantia);
   }
 
-  // ============================================================
-  // MOVIMIENTOS VISUALES
-  // ============================================================
+  matricularTodas(): void {
+    if (this.garantiasDisponibles.length === 0 || !this.creditoSeleccionado) return;
 
-matricularTodas(): void {
-  if (this.garantiasDisponibles.length === 0 || !this.creditoSeleccionado) {
-    return;
+    this.confirmarAccion('¿Desea realizar el proceso de matrícula de garantías?', () => {
+      const dataUser = StorageSecurity.getData() || {};
+      const credito = this.creditoSeleccionado!;
+
+      const request: MatricularGarantiasRequest = {
+        idTercero: credito.idTercero,
+        idUsuario: Number(dataUser.IdUsuario),
+        garantias: this.garantiasDisponibles.map(garantia => ({
+          idGarantia: garantia.consecutivo,
+          tipo: this.obtenerCodigoTipoGarantia(garantia.tipo),
+          valor: Number(garantia.cobertura) || 0
+        }))
+      };
+
+      this.cargandoGarantias = true;
+
+      this.gestionGarantiasService.matricularGarantias(request).subscribe({
+        next: () => {
+          Swal.fire({
+            icon: 'success',
+            title: 'Proceso exitoso',
+            text: 'Las garantías fueron matriculadas correctamente.',
+            confirmButtonColor: 'rgb(13,165,80)',
+            allowOutsideClick: false,
+            allowEscapeKey: false
+          }).then(() => {
+            this.refrescarBolsaGarantias(credito);
+          });
+        },
+        error: (error: any) => {
+          this.cargandoGarantias = false;
+
+          Swal.fire({
+            icon: 'error',
+            title: 'Error',
+            text: this.obtenerMensajeError(error),
+            confirmButtonColor: 'rgb(160,0,87)'
+          });
+        }
+      });
+    });
   }
 
-  this.confirmarAccion(
-    '¿Desea realizar el proceso de matrícula de garantías?',
-    () => {
+  retirarGarantiaSeleccionada(): void {
+    const garantia = this.garantiaAsignadaSeleccionada;
 
-      const nuevasAsignadas = this.garantiasDisponibles.map(garantia =>
-        this.convertirDisponibleAAsignada(garantia)
-      );
+    if (!garantia || !this.creditoSeleccionado) return;
 
-      const mapaAsignadas = new Map<string, GarantiaAsignada>();
-
-      [...this.garantiasAsignadas, ...nuevasAsignadas].forEach(garantia =>
-        mapaAsignadas.set(this.obtenerLlaveGarantiaAsignada(garantia), garantia)
-      );
-
-      this.garantiasAsignadas = Array.from(mapaAsignadas.values());
-
-      this.garantiasDisponibles = [];
-      this.garantiasDisponiblesTitular = [];
-      this.garantiasDisponiblesCodeudores = [];
-
-      this.garantiaDisponibleSeleccionada = null;
-      this.garantiaAsignadaSeleccionada = null;
-
-      this.mensajeGarantiasDisponibles = 'No hay garantías disponibles.';
-      this.mensajeGarantiasAsignadas = '';
-    }
-  );
-}
-
-retirarGarantiaSeleccionada(): void {
-  const garantia = this.garantiaAsignadaSeleccionada;
-
-  if (!garantia) {
-    return;
-  }
-
-  this.confirmarAccion(
-    '¿Desea retirar la garantía seleccionada?',
-    () => {
-
-      const llaveAsignada = this.obtenerLlaveGarantiaAsignada(garantia);
-
-      this.garantiasAsignadas = this.garantiasAsignadas.filter(item =>
-        this.obtenerLlaveGarantiaAsignada(item) !== llaveAsignada
-      );
-
-      const garantiaDisponible = this.convertirAsignadaADisponibleVista(garantia);
-
-      const llaveDisponible = this.obtenerLlaveGarantiaDisponible(garantiaDisponible);
-
-      const yaExiste = this.garantiasDisponibles.some(item =>
-        this.obtenerLlaveGarantiaDisponible(item) === llaveDisponible
-      );
-
-      if (!yaExiste) {
-        this.agregarGarantiaAPropietario(garantiaDisponible);
-        this.consolidarGarantiasDisponibles();
-      }
-
-      this.garantiaAsignadaSeleccionada = null;
-      this.mensajeGarantiasDisponibles = '';
-
-      if (this.garantiasAsignadas.length === 0) {
-        this.mensajeGarantiasAsignadas = 'El crédito no tiene garantías matriculadas.';
-      }
-    }
-  );
-}
-
-retirarTodasLasGarantias(): void {
-  if (this.garantiasAsignadas.length === 0) {
-    return;
-  }
-
-  this.confirmarAccion(
-    '¿Desea retirar todas las garantías matriculadas?',
-    () => {
-
-      const disponiblesNuevas = this.garantiasAsignadas.map(garantia =>
-        this.convertirAsignadaADisponibleVista(garantia)
-      );
-
-      disponiblesNuevas.forEach(garantia =>
-        this.agregarGarantiaAPropietario(garantia)
-      );
-
-      this.consolidarGarantiasDisponibles();
-
-      this.garantiasAsignadas = [];
-
-      this.garantiaDisponibleSeleccionada = null;
-      this.garantiaAsignadaSeleccionada = null;
-
-      this.mensajeGarantiasDisponibles = '';
-      this.mensajeGarantiasAsignadas = 'El crédito no tiene garantías matriculadas.';
-    }
-  );
-}
-
-  private agregarGarantiaAPropietario(garantia: GarantiaDisponibleVista): void {
-    const llave = this.obtenerLlaveGarantiaDisponible(garantia);
-
-    if (garantia.esTitular) {
-      const yaExiste = this.garantiasDisponiblesTitular.some(item =>
-        this.obtenerLlaveGarantiaDisponible(item) === llave
-      );
-
-      if (!yaExiste) {
-        this.garantiasDisponiblesTitular = [...this.garantiasDisponiblesTitular, garantia];
-      }
+    if (!this.puedeRetirarGarantia(garantia)) {
+      Swal.fire({
+        icon: 'warning',
+        title: 'Advertencia',
+        text: 'No se puede realizar el proceso, las garantías no cubren el saldo de las obligaciones.',
+        confirmButtonColor: 'rgb(160,0,87)',
+        allowOutsideClick: false,
+        allowEscapeKey: false
+      });
 
       return;
     }
 
-    const yaExiste = this.garantiasDisponiblesCodeudores.some(item =>
-      this.obtenerLlaveGarantiaDisponible(item) === llave
-    );
+    this.confirmarAccion('¿Desea retirar la garantía seleccionada?', () => {
+      const dataUser = StorageSecurity.getData() || {};
+      const credito = this.creditoSeleccionado!;
 
-    if (!yaExiste) {
-      this.garantiasDisponiblesCodeudores = [...this.garantiasDisponiblesCodeudores, garantia];
-    }
-  }
-
-  // ============================================================
-  // CONVERSIONES
-  // ============================================================
-
-  private convertirDisponibleAAsignada(garantia: GarantiaDisponibleVista): GarantiaAsignada {
-    return {
-      consecutivo: garantia.consecutivo,
-      matricula: garantia.matricula,
-      tipo: garantia.tipo,
-      respalda: garantia.respalda,
-      cobertura: garantia.cobertura,
-      totalDeuda: garantia.respalda,
-      clase: garantia.clase,
-      cantidadCreditos: garantia.cantidadCreditos,
-      grupoGarantia: garantia.grupoGarantia,
-      idTercero: garantia.idTerceroPropietario,
-      descripcion: garantia.descripcion,
-      fechaUltimoAvaluo: garantia.fechaUltimoAvaluo,
-      fechaMatricula: garantia.fechaMatricula,
-      propietariosGarantia: garantia.propietariosGarantia,
-    };
-  }
-
-  private convertirAsignadaADisponibleVista(garantia: GarantiaAsignada): GarantiaDisponibleVista {
-    const propietario = this.obtenerInformacionPropietario(garantia.idTercero);
-
-    return {
-      consecutivo: garantia.consecutivo,
-      matricula: garantia.matricula,
-      tipo: garantia.tipo,
-      respalda: garantia.totalDeuda,
-      cobertura: garantia.cobertura,
-      clase: garantia.clase,
-      cantidadCreditos: garantia.cantidadCreditos,
-      grupoGarantia: garantia.grupoGarantia,
-      descripcion: garantia.descripcion,
-      fechaUltimoAvaluo: garantia.fechaUltimoAvaluo,
-      idTerceroPropietario: garantia.idTercero,
-      fechaMatricula: garantia.fechaMatricula,
-      numeroDocumentoPropietario: propietario.numeroDocumento,
-      nombrePropietario: propietario.nombre,
-      esTitular: propietario.esTitular,
-      indiceColorPropietario: propietario.indiceColor,
-      propietariosGarantia: garantia.propietariosGarantia,
-    };
-  }
-
-  private obtenerInformacionPropietario(idTercero: number): {
-    numeroDocumento: string;
-    nombre: string;
-    esTitular: boolean;
-    indiceColor: number;
-  } {
-    const esTitular = Number(this.creditoSeleccionado?.idTercero) === Number(idTercero);
-
-    if (esTitular) {
-      return {
-        numeroDocumento: this.creditoSeleccionado?.numeroDocumento ?? this.numeroDocumento,
-        nombre: this.creditoSeleccionado?.nombreAsociado ?? this.nombreAsociado,
-        esTitular: true,
-        indiceColor: 0
+      const request: LiberarGarantiaRequest = {
+        idTercero: credito.idTercero,
+        idGarantia: garantia.consecutivo,
+        tipo: this.obtenerCodigoTipoGarantia(garantia.tipo),
+        idUsuario: Number(dataUser.IdUsuario)
       };
-    }
 
-    const indiceCodeudor = this.codeudores.findIndex(
-      codeudor => Number(codeudor.idTercero) === Number(idTercero)
-    );
+      this.cargandoGarantias = true;
 
-    const codeudor = indiceCodeudor >= 0 ? this.codeudores[indiceCodeudor] : null;
+      this.gestionGarantiasService.liberarGarantia(request).subscribe({
+        next: () => {
+          Swal.fire({
+            icon: 'success',
+            title: 'Proceso exitoso',
+            text: 'La garantía fue retirada correctamente.',
+            confirmButtonColor: 'rgb(13,165,80)',
+            allowOutsideClick: false,
+            allowEscapeKey: false
+          }).then(() => {
+            this.refrescarBolsaGarantias(credito);
+          });
+        },
+        error: (error: any) => {
+          this.cargandoGarantias = false;
 
-    return {
-      numeroDocumento: codeudor?.numeroDocumento ?? '',
-      nombre: codeudor?.nombreCompleto ?? 'Codeudor',
-      esTitular: false,
-      indiceColor: indiceCodeudor >= 0 ? (indiceCodeudor % 5) + 1 : 1
-    };
+          Swal.fire({
+            icon: 'error',
+            title: 'Error',
+            text: this.obtenerMensajeError(error),
+            confirmButtonColor: 'rgb(160,0,87)'
+          });
+        }
+      });
+    });
   }
 
-  // ============================================================
-  // LLAVES DE COMPARACIÓN
-  // ============================================================
+  retirarTodasLasGarantias(): void {
+    if (this.garantiasAsignadas.length === 0 || !this.creditoSeleccionado) return;
 
-  private obtenerLlaveGarantiaBase(garantia: GarantiaDisponible | GarantiaAsignada): string {
-    return `${garantia.tipo}-${garantia.consecutivo}`;
+    this.confirmarAccion('¿Desea retirar todas las garantías matriculadas?', () => {
+      const dataUser = StorageSecurity.getData() || {};
+      const credito = this.creditoSeleccionado!;
+
+      const request: LiberarGarantiasRequest = {
+        idTercero: credito.idTercero,
+        idUsuario: Number(dataUser.IdUsuario)
+      };
+
+      this.cargandoGarantias = true;
+
+      this.gestionGarantiasService.liberarGarantias(request).subscribe({
+        next: () => {
+          Swal.fire({
+            icon: 'success',
+            title: 'Proceso exitoso',
+            text: 'Las garantías fueron retiradas correctamente.',
+            confirmButtonColor: 'rgb(13,165,80)',
+            allowOutsideClick: false,
+            allowEscapeKey: false
+          }).then(() => {
+            this.refrescarBolsaGarantias(credito);
+          });
+        },
+        error: (error: any) => {
+          this.cargandoGarantias = false;
+
+          Swal.fire({
+            icon: 'error',
+            title: 'Error',
+            text: this.obtenerMensajeError(error),
+            confirmButtonColor: 'rgb(160,0,87)'
+          });
+        }
+      });
+    });
   }
 
-  private obtenerLlaveGarantiaDisponible(garantia: GarantiaDisponibleVista): string {
-    return `${garantia.idTerceroPropietario}-${garantia.tipo}-${garantia.consecutivo}`;
+  private obtenerLlaveGarantiaBase(
+    garantia: GarantiaDisponible | GarantiaAsignada
+  ): string {
+    const tipo =
+      this.obtenerCodigoTipoGarantia(garantia.tipo);
+
+    return `${tipo}-${Number(garantia.consecutivo)}`;
   }
 
-  private obtenerLlaveGarantiaAsignada(garantia: GarantiaAsignada): string {
-    return `${garantia.idTercero}-${garantia.tipo}-${garantia.consecutivo}`;
+  private obtenerLlaveGarantiaDisponible(
+    garantia: GarantiaDisponibleVista
+  ): string {
+    return this.obtenerLlaveGarantiaBase(garantia);
   }
 
-  // ============================================================
-  // TOTALES
-  // ============================================================
+  private obtenerLlaveGarantiaAsignada(
+    garantia: GarantiaAsignada
+  ): string {
+    return this.obtenerLlaveGarantiaBase(garantia);
+  }
+
 
   get totalCobertura(): number {
     const mapaGarantias = new Map<string, number>();
 
-    this.garantiasAsignadas.forEach(garantia =>
-      mapaGarantias.set(
-        this.obtenerLlaveGarantiaAsignada(garantia),
-        Number(garantia.cobertura) || 0
-      )
-    );
+    [...this.garantiasDisponibles, ...this.garantiasAsignadas]
+      .forEach(garantia => {
+        const tipo = this.obtenerCodigoTipoGarantia(garantia.tipo);
+        const llave = `${tipo}-${Number(garantia.consecutivo)}`;
 
-    return Array.from(mapaGarantias.values()).reduce(
-      (total: number, cobertura: number) => total + cobertura,
-      0
-    );
+        if (!mapaGarantias.has(llave)) {
+          mapaGarantias.set(llave, Number(garantia.cobertura) || 0);
+        }
+      });
+
+    return Array.from(mapaGarantias.values())
+      .reduce((total, cobertura) => total + cobertura, 0);
   }
 
   get totalRespaldado(): number {
@@ -636,10 +524,6 @@ retirarTodasLasGarantias(): void {
     return 'disponibilidad-morada';
   }
 
-  // ============================================================
-  // PRESENTACIÓN
-  // ============================================================
-
   obtenerTipoGarantia(tipo: string): string {
     switch (tipo) {
       case 'H': return 'Hipoteca';
@@ -647,21 +531,6 @@ retirarTodasLasGarantias(): void {
       case 'T': return 'Títulos';
       default: return tipo || '';
     }
-  }
-
-  obtenerTooltipGarantia(grupoGarantia: string | null | undefined): string {
-    if (!grupoGarantia) return 'Sin créditos relacionados';
-
-    return grupoGarantia
-      .split('-')
-      .map((item: string) => {
-        const partes = item.split(':');
-        const cuenta = partes[0]?.trim() || '';
-        const valor = Number(partes[1]) || 0;
-
-        return `${cuenta}: ${this.formatearMoneda(valor)}`;
-      })
-      .join('\n');
   }
 
   obtenerTooltipPropietarios(
@@ -694,10 +563,6 @@ retirarTodasLasGarantias(): void {
     }).format(valor);
   }
 
-  // ============================================================
-  // FILTROS Y LIMPIEZA
-  // ============================================================
-
   cambiarTipoConsulta(cancelados: boolean): void {
     if (this.consultarCancelados === cancelados || this.cargando) return;
 
@@ -722,19 +587,15 @@ retirarTodasLasGarantias(): void {
   }
 
   private limpiarResultadoGarantias(): void {
+    this.garantiasDisponiblesBase = [];
     this.garantiasDisponibles = [];
     this.garantiasDisponiblesTitular = [];
-    this.garantiasDisponiblesCodeudores = [];
     this.garantiasAsignadas = [];
-    this.codeudores = [];
-
     this.garantiaDisponibleSeleccionada = null;
     this.garantiaAsignadaSeleccionada = null;
 
     this.cargandoGarantias = false;
-    this.cargandoCodeudores = false;
 
-    this.mensajeCodeudores = '';
     this.mensajeGarantiasDisponibles = '';
     this.mensajeGarantiasAsignadas = '';
   }
@@ -743,8 +604,6 @@ retirarTodasLasGarantias(): void {
     this.creditos = [];
     this.creditoSeleccionado = null;
     this.nombreAsociado = '';
-    this.mensaje = '';
-
     this.limpiarResultadoGarantias();
   }
 
@@ -758,7 +617,7 @@ retirarTodasLasGarantias(): void {
       ?? 'No fue posible completar la consulta.';
   }
 
-  private confirmarAccion( mensaje: string, accion: () => void ): void {
+  private confirmarAccion(mensaje: string, accion: () => void): void {
     Swal.fire({
       title: 'Advertencia',
       text: mensaje,
@@ -775,7 +634,71 @@ retirarTodasLasGarantias(): void {
         accion();
       }
     });
-  } 
+  }
 
 
+  private obtenerCodigoTipoGarantia(tipo: string): string {
+    const valor = tipo?.trim().toUpperCase() ?? '';
+
+    if (valor === 'H' || valor === 'HIPOTECA') return 'H';
+    if (valor === 'P' || valor === 'PIGNORACIÓN' || valor === 'PIGNORACION') return 'P';
+    if (valor === 'T' || valor === 'TÍTULOS' || valor === 'TITULOS') return 'T';
+
+    return valor;
+  }
+
+  private puedeRetirarGarantia(garantia: GarantiaAsignada): boolean {
+    const coberturaSeleccionada = Number(garantia.cobertura) || 0;
+    const coberturaRestante = this.totalCobertura - coberturaSeleccionada;
+
+    return coberturaRestante >= this.totalRespaldado;
+  }
+
+  private refrescarBolsaGarantias(
+    creditoSeleccionado: ConsultarCreditosGarantiasResponse
+  ): void {
+    this.garantiasDisponiblesBase = [];
+    this.garantiasDisponibles = [];
+    this.garantiasDisponiblesTitular = [];
+    this.garantiasAsignadas = [];
+
+    this.garantiaDisponibleSeleccionada = null;
+    this.garantiaAsignadaSeleccionada = null;
+
+    this.mensajeGarantiasDisponibles = '';
+    this.mensajeGarantiasAsignadas = '';
+
+    this.creditoSeleccionado = creditoSeleccionado;
+
+    this.consultarGarantiasIniciales(creditoSeleccionado);
+  }
+  private crearGarantiaVistaPropietario(
+    garantia: GarantiaDisponible,
+    credito: ConsultarCreditosGarantiasResponse
+  ): GarantiaDisponibleVista {
+    return {
+      ...garantia,
+      idTerceroPropietario: credito.idTercero,
+      numeroDocumentoPropietario: credito.numeroDocumento,
+      nombrePropietario: credito.nombreAsociado
+    };
+  }
+
+  refrescarConsulta(): void {
+    if (this.cargando || !this.numeroDocumento?.trim()) {
+      return;
+    }
+
+    this.consultarCreditos();
+  }
+
+  seleccionarEstadoCreditos(consultarCancelados: boolean, event: Event): void {
+    event.preventDefault();
+
+    if (this.cargando || this.consultarCancelados === consultarCancelados) {
+      return;
+    }
+
+    this.cambiarTipoConsulta(consultarCancelados);
+  }
 }

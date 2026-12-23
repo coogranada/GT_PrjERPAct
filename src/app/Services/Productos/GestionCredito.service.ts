@@ -3,9 +3,10 @@ import { Observable, shareReplay } from "rxjs";
 import { EnvironmentService } from "../Enviroment/enviroment.service";
 import { FormaPago } from "../../Models/Productos/cartera/gestion-credito.model";
 import { HttpClient, HttpParams } from "@angular/common/http";
-import { ActualizarAsesoriaCreditoReq, BuscarAsesoriasResponse, CalcularCreditoRequest, CalcularCreditoResponse, CanalesContacto, CombinacionResponse, ConsultarAsesoriaResponse, ConsultarNegociacionAsesoriaCreditoResponse, DeduciblesResponse, GuardarAsesoriaCreditoReq, LineaResponse, LogGestionCreditoResponseDto, ProductoCredito, SaldosVigentesResponse, TiposGarantiasResponse } from "../../Models/Creditos/GestionCredito/gestion-credito.model";
+import { ActualizarAsesoriaCreditoReq, BuscarAsesoriasResponse, CalcularCreditoRequest, CalcularCreditoResponse, CanalesContactoResponse, CombinacionResponse, ConsultarAsesoriaResponse, ConsultarNegociacionAsesoriaCreditoResponse, DeduciblesResponse, GuardarAsesoriaCreditoReq, LineaResponse, LogGestionCreditoResponseDto, ProductoCredito, SaldosVigentesResponse, TiposGarantiasResponse } from "../../Models/Creditos/GestionCredito/gestion-credito.model";
 import { CriterioBusquedaAsesoria } from "../../Models/Creditos/GestionCredito/gestion-credito-enum";
 import { CRITERIOS_BUSQUEDA_ASESORIA } from "../../Models/Creditos/GestionCredito/gestion-credito-constants";
+import { ConsultaRadicadoDto } from "../../Models/Creditos/GestionCredito/radicacion.model";
 
 @Injectable({
     providedIn: 'root'
@@ -13,6 +14,7 @@ import { CRITERIOS_BUSQUEDA_ASESORIA } from "../../Models/Creditos/GestionCredit
 export class GestionCreditoService {
     private url: string = "";
     private formasPago$?: Observable<FormaPago[]>;
+    private dataCobroUnionCoop$?: Observable<FormaPago[]>;
     constructor(private http: HttpClient, private environment: EnvironmentService) { }
 
     getFormasPago(): Observable<FormaPago[]> {
@@ -27,6 +29,20 @@ export class GestionCreditoService {
         }
 
         return this.formasPago$;
+    }
+
+    getDataCobroUnionCoop(): Observable<any> {
+        this.url = `${this.environment.UrlCore}/api/GestionCredito/obtenerDataCobroUnionCoop`;
+
+        if (!this.dataCobroUnionCoop$) {
+            this.dataCobroUnionCoop$ = this.http
+                .get<any>(this.url)
+                .pipe(
+                    shareReplay(1)
+                );
+        }
+
+        return this.dataCobroUnionCoop$;
     }
 
     buscarAsesorias(criterioBusqueda: CriterioBusquedaAsesoria, valorBusqueda: string) {
@@ -74,7 +90,7 @@ export class GestionCreditoService {
         return this.http.get<LineaResponse[]>(this.url, { params });
     }
 
-     buscarTiposGarantias(idTipoGarantia: number | null, tipoGarantia: string | null = null) {
+    buscarTiposGarantias(idTipoGarantia: number | null, tipoGarantia: string | null = null) {
         this.url = `${this.environment.UrlCore}/api/GestionCredito/buscarTiposGarantias`;
         let params = new HttpParams();
         if(idTipoGarantia) params = params.set('idTipoGarantia', idTipoGarantia);
@@ -102,7 +118,7 @@ export class GestionCreditoService {
     obtenerCanalesContactoPersona(idTercero: number) {
         this.url = `${this.environment.UrlCore}/api/GestionCredito/obtenerCanalesContactoPersona`;
         let params = new HttpParams().set('idTercero', idTercero);
-        return this.http.get<CanalesContacto[]>(this.url, { params });
+        return this.http.get<CanalesContactoResponse[]>(this.url, { params });
     }
 
     obtenerHistorial(idModulo: number, idRegistro: number) {
@@ -116,5 +132,20 @@ export class GestionCreditoService {
     actualizarAsesoriaCredito(request: ActualizarAsesoriaCreditoReq) {
         this.url = `${this.environment.UrlCore}/api/GestionCredito/actualizarAsesoriaCredito`;
         return this.http.post<number>(this.url, request);
+    }
+
+    radicarAsesoria(idAsesoria: number) {
+        this.url = `${this.environment.UrlCore}/api/GestionCredito/radicarAsesoria`;
+        return this.http.post<number>(this.url, { idAsesoria });
+    }
+
+    consultarRadicado(idAsesoria: number) {
+        this.url = `${this.environment.UrlCore}/api/GestionCredito/consultarRadicado?idAsesoria=${idAsesoria}&rawError=true`;
+        return this.http.get<ConsultaRadicadoDto>(this.url);
+    }
+
+    anularAsesoria(idAsesoria: number) {
+        this.url = `${this.environment.UrlCore}/api/GestionCredito/anularAsesoria`;
+        return this.http.post<number>(this.url, { idAsesoria });
     }
 }

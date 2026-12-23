@@ -372,6 +372,10 @@ tr {
     padding-left: 20px;
 }
 
+.pad20T{
+    padding-top: 20px
+}
+
 .espacioCarsup{
     padding-top: 1px;
     padding-bottom: 0px;
@@ -558,6 +562,8 @@ tr {
 
 .tabla-wrapper{
     width: 100%;
+    max-height: 300px;
+    overflow-y: auto;
     overflow-x: auto;
 }
 

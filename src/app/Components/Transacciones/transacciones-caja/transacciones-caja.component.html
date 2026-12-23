@@ -44,8 +44,8 @@
                                                     (change)="capturarTipoProducto($event)"
                                                     formControlName="idTipoProducto">
                                                     <option value="">--seleccione</option>
-                                                    <option *ngFor="let i of ListCatProducto" [value]="i.CodProducto">
-                                                        {{i.DesProducto}}</option>
+                                                    <option *ngFor="let i of ListCatProducto" [value]="i.codProducto">
+                                                        {{i.desProducto}}</option>
                                                 </select>
 
                                                 <button type="button" class="btn Gt-btn-verde btn-icon btn-buscar"
@@ -125,9 +125,9 @@
                                             <tbody>
                                                 <tr *ngFor="let i of ListProducto">
                                                     <td>{{i.strCuenta}}</td>
-                                                    <td>{{i.DescripcionProducto}}</td>
-                                                    <td>{{i.Efectivo | currency: '$'}}</td>
-                                                    <td style="text-align: center;">{{i.DescripcionEstado}}</td>
+                                                    <td>{{i.descripcionProducto}}</td>
+                                                    <td>{{i.efectivo | currency: '$'}}</td>
+                                                    <td style="text-align: center;">{{i.descripcionEstado}}</td>
                                                     <td class="operacionFija">
                                                         <input type="radio" name="productoSelect"
                                                             (click)="seleccionarProducto(i)" class="radioB">
@@ -163,10 +163,10 @@
                                 <form autocomplete="off" id="form" [formGroup]="formTransaccion">
                                     <select class="form-control" (change)="capturarTipoTransaccion($event)"
                                         formControlName="idTransaccion">
-                                        <option value="">--seleccione</option>
+                                        <option value="0">--seleccione</option>
                                         <option *ngFor="let i of ListTransaccionxPerfilFiltrado"
-                                            [value]="i.IdConfiguracion">
-                                            {{i.Descripcion}}</option>
+                                            [value]="i.idConfiguracion">
+                                            {{i.descripcion}}</option>
                                     </select>
                                 </form>
                             </div>
@@ -391,7 +391,7 @@
                                                         class="col-xs-12 col-md-12 col-lg-12 contorno-rutas div-espacio1">
                                                         <span class="titulo">Recaudos</span>
 
-                                                        <div class="row">
+                                                        <div class="row col-xs-12 col-md-12 col-lg-12">
                                                             <div class="col-lg-6 col-md-6 col-sm-6">
                                                                 <div class="form-group">
                                                                     <label><strong>Factura:</strong></label>
@@ -421,7 +421,7 @@
                                                         <span class="titulo">Giros - Quien Recibe</span>
 
 
-                                                        <div class="row">
+                                                        <div class="row col-xs-12 col-md-12 col-lg-12">
                                                             <div class="col-lg-3 col-md-3 col-sm-3">
                                                                 <div class="form-group">
                                                                     <label><strong>Documento:</strong></label>
@@ -433,7 +433,7 @@
                                                                 </div>
                                                             </div>
 
-                                                            <div class="col-lg-6 col-md-6 col-sm-6">
+                                                            <div class="col-lg-5 col-md-5 col-sm-5">
                                                                 <div class="form-group">
                                                                     <label><strong>Nombre:</strong></label>
                                                                     <input type="text" class="form-control pmayuscula"
@@ -454,10 +454,7 @@
                                                                 </div>
                                                             </div>
 
-                                                        </div>
-
-                                                        <div class="row">
-                                                            <div class="col-lg-9 col-md-9 col-sm-9">
+                                                            <div class="col-lg-3 col-md-3 col-sm-3">
                                                                 <div class="form-group">
                                                                     <label><strong>Oficina:</strong></label>
                                                                     <select class="form-control"
@@ -470,8 +467,8 @@
                                                                 </div>
                                                             </div>
 
-
                                                         </div>
+
 
                                                     </div>
 
@@ -481,7 +478,7 @@
                                                         <span class="titulo">Recaudo empresarial</span>
 
 
-                                                        <div class="row">
+                                                        <div class="row col-xs-12 col-md-12 col-lg-12">
                                                             <div class="col-lg-2 col-md-2 col-sm-2">
                                                                 <div class="form-group">
                                                                     <label><strong>Convenio:</strong></label>
@@ -527,7 +524,7 @@
 
                                                         <form autocomplete="off" id="form" [formGroup]="formSustituir">
 
-                                                            <div class="row">
+                                                            <div class="row col-xs-12 col-md-12 col-lg-12">
                                                                 <div class="col-lg-12 col-md-12 col-sm-12">
                                                                     <div class="form-group">
                                                                         <label><strong>Observaciones:</strong></label>
@@ -539,7 +536,7 @@
                                                                 </div>
                                                             </div>
 
-                                                            <div class="row">
+                                                            <div class="row col-xs-12 col-md-12 col-lg-12">
                                                                 <div class="col-lg-3 col-md-3 col-sm-3">
                                                                     <div class="form-group">
                                                                         <label><strong>Banco origen:</strong></label>
@@ -595,7 +592,7 @@
 
                                                         <form autocomplete="off" id="form" [formGroup]="formCambCheInt">
 
-                                                            <div class="row">
+                                                            <div class="row col-xs-12 col-md-12 col-lg-12">
                                                                 <div class="col-lg-12 col-md-12 col-sm-12">
                                                                     <div class="form-group">
                                                                         <label><strong>Observaciones:</strong></label>
@@ -607,7 +604,7 @@
                                                                 </div>
                                                             </div>
 
-                                                            <div class="row">
+                                                            <div class="row col-xs-12 col-md-12 col-lg-12">
                                                                 <div class="col-lg-3 col-md-3 col-sm-3">
                                                                     <div class="form-group">
                                                                         <label><strong>Banco:</strong></label>
@@ -651,7 +648,7 @@
 
                                                             </div>
 
-                                                            <div class="row">
+                                                            <div class="row col-xs-12 col-md-12 col-lg-12">
                                                                 <div class="col-lg-9 col-md-9 col-sm-9">
                                                                     <div class="form-group">
                                                                         <label><strong>Beneficiario:</strong></label>
@@ -685,8 +682,8 @@
 
                                                         <form autocomplete="off" id="form" [formGroup]="formCambCheExt">
 
-                                                            <div class="row">
-                                                                <div class="col-lg-3 col-md-3 col-sm-3">
+                                                            <div class="row col-xs-12 col-md-12 col-lg-12">
+                                                                <div class="col-lg-4 col-md-4 col-sm-4">
                                                                     <div class="form-group">
                                                                         <label><strong>Valor total
                                                                                 Cheque(s):</strong></label>
@@ -697,9 +694,8 @@
                                                                             (blur)="calcularGMFCamCheExt()">
                                                                     </div>
                                                                 </div>
-                                                                <div class="col-lg-2 col-m-2 col-sm-2">
-                                                                </div>
-                                                                <div class="col-lg-3 col-m-3 col-sm-3">
+
+                                                                <div class="col-lg-4 col-md-4 col-sm-4">
                                                                     <div class="form-group">
                                                                         <label><strong>Tasa GMF:</strong></label>
                                                                         <input type="text" class="form-control"
@@ -708,7 +704,7 @@
                                                                     </div>
                                                                 </div>
 
-                                                                <div class="col-lg-3 col-m-3 col-sm-3">
+                                                                <div class="col-lg-4 col-m-4 col-sm-4">
                                                                     <div class="form-group">
                                                                         <label><strong>Valor GMF:</strong></label>
                                                                         <input type="text" class="form-control"
@@ -717,8 +713,6 @@
                                                                     </div>
                                                                 </div>
                                                             </div>
-
-
 
                                                         </form>
 
@@ -732,8 +726,8 @@
 
                                                         <form autocomplete="off" id="form" [formGroup]="formCambEfeChe">
 
-                                                            <div class="row">
-                                                                <div class="col-lg-3 col-md-3 col-sm-3">
+                                                            <div class="row col-xs-12 col-md-12 col-lg-12">
+                                                                <div class="col-lg-4 col-md-4 col-sm-4">
                                                                     <div class="form-group">
                                                                         <label><strong>Valor Efectivo:</strong></label>
                                                                         <input type="text" class="form-control"
@@ -743,9 +737,8 @@
                                                                             (blur)="calcularGMFCamEfeChe()">
                                                                     </div>
                                                                 </div>
-                                                                <div class="col-lg-2 col-m-2 col-sm-2">
-                                                                </div>
-                                                                <div class="col-lg-3 col-m-3 col-sm-3">
+
+                                                                <div class="col-lg-4 col-m-4 col-sm-4">
                                                                     <div class="form-group">
                                                                         <label><strong>Tasa GMF:</strong></label>
                                                                         <input type="text" class="form-control"
@@ -754,7 +747,7 @@
                                                                     </div>
                                                                 </div>
 
-                                                                <div class="col-lg-3 col-m-3 col-sm-3">
+                                                                <div class="col-lg-4 col-m-4 col-sm-4">
                                                                     <div class="form-group">
                                                                         <label><strong>Valor GMF:</strong></label>
                                                                         <input type="text" class="form-control"
@@ -763,8 +756,6 @@
                                                                     </div>
                                                                 </div>
                                                             </div>
-
-
 
                                                         </form>
 
@@ -797,179 +788,181 @@
 
                                                 <!-- Inicio tab3 -->
                                                 <div class="tab-pane" id="tab3">
-                                                    <div class="row">
-                                                        <div class="col-lg-12 col-md-12 col-sm-12">
-                                                            <div class="col-lg-6 col-md-6 col-sm-6">
-                                                                <label class="radio-custom">
-                                                                    <input type="radio" class="radioB" value="0"
-                                                                        name="tabCartera">
-                                                                    <span>Ponerse al día</span>
-                                                                </label>
-                                                                <label class="radio-custom">
-                                                                    <input type="radio" class="radioB" value="0"
-                                                                        name="tabCartera">
-                                                                    <span>Cuotas a pagar:</span>
-                                                                    <div class="col-lg-6 col-md-6 col-sm-6">
-                                                                        <input type="number" class="form-control">
-                                                                    </div>
-                                                                </label>
 
-                                                                <label class="radio-custom">
-                                                                    <input type="radio" class="radioB" value="0"
-                                                                        name="tabCartera">
-                                                                    <span>Cancelar</span>
-                                                                </label>
+                                                    <div class="ac-sgg">
+                                                        <input class="ac-input-sg" id="ac-sg-6" name="ac-sg-6"
+                                                            type="checkbox" />
+                                                        <label class="ac-label-sg" for="ac-sg-6">Calcular cuota</label>
+                                                        <article class="ac-text-sg">
 
-                                                                <div class="row">
-                                                                    <div class="col-lg-11 col-md-11 col-sm-11">
-                                                                        <div class="form-group">
-                                                                            <input type="text" currencyMask
-                                                                                [options]="{precision : 0 }"
-                                                                                class="form-control  txt-bold txt-total" />
-                                                                        </div>
-                                                                    </div>
+                                                            <!-- Tipo de pago -->
+                                                            <div class="col-xs-12 col-md-3 col-lg-3">
+                                                                <div class="form-group">
+                                                                    <label class="radio-custom espacioCarinf">
+                                                                        <input type="radio" class="radioB1 mar0R"
+                                                                            formControlName="tipoCalculoCuota">
+                                                                        <span><strong>Cuota</strong></span>
+                                                                    </label>
+
+                                                                    <label class="radio-custom espacioCarinf">
+                                                                        <input type="radio" class="radioB1 mar0R"
+                                                                            formControlName="tipoCalculoCuota">
+                                                                        <span><strong>Cancelacion</strong></span>
+                                                                    </label>
                                                                 </div>
                                                             </div>
-                                                            <div class="col-lg-1 col-md-1 col-sm-1"></div>
-                                                            <div
-                                                                class="col-lg-5 col-md-5 col-sm-5 panel panel-default paddingCol">
-                                                                <div>
-                                                                    <div class="form-group">
-                                                                        <label class="espacioCarinf">Interés de
-                                                                            mora:</label>
-                                                                        <input type="text"
-                                                                            class="form-control espacioCarsup"
-                                                                            placeholder="">
-                                                                    </div>
-                                                                </div>
-                                                                <div>
-                                                                    <div class="form-group">
-                                                                        <label class="espacioCarinf">Diferidos:</label>
-                                                                        <input type="text"
-                                                                            class="form-control espacioCarsup"
-                                                                            placeholder="">
-                                                                    </div>
-                                                                </div>
-                                                                <div>
-                                                                    <div class="form-group">
-                                                                        <label class="espacioCarinf">Interés
-                                                                            corriente:</label>
-                                                                        <input type="text"
-                                                                            class="form-control espacioCarsup"
-                                                                            placeholder="">
-                                                                    </div>
-                                                                </div>
-                                                                <div>
-                                                                    <div class="form-group">
-                                                                        <label class="espacioCarinf">Capital:</label>
-                                                                        <input type="text"
-                                                                            class="form-control espacioCarsup"
-                                                                            placeholder="">
-                                                                    </div>
-                                                                </div>
-                                                                <div>
-                                                                    <div class="form-group">
-                                                                        <label class="espacioCarinf">Interés
-                                                                            anticipado:</label>
-                                                                        <input type="text"
-                                                                            class="form-control espacioCarsup"
-                                                                            placeholder="">
-                                                                    </div>
-                                                                </div>
 
+                                                            <!-- Número de cuotas -->
+                                                            <div class="col-xs-12 col-md-2 col-lg-2">
+                                                                <div class="form-group campo-cuotas">
+
+                                                                    <label for="NumeroCuota">
+                                                                        <strong>Cuotas:</strong>
+                                                                    </label>
+
+                                                                    <input type="number" id="NumeroCuota"
+                                                                        class="form-control input-numero-cuotas"
+                                                                        formControlName="NumeroCuota" maxlength="4"
+                                                                        (change)="ValidarNumeroCuota()" />
+
+                                                                </div>
                                                             </div>
 
-                                                        </div>
+                                                            <!-- Botón calcular -->
+                                                            <div class="col-xs-12 col-md-2 col-lg-2">
+                                                                <div class="form-group">
+                                                                    <input type="button" class="btn Gt-btn-morado"
+                                                                        value="Calcular" (click)="CalcularCuota()" />
+                                                                </div>
+                                                            </div>
+
+                                                            <!-- Próximo pago -->
+                                                            <div class="col-xs-12 col-md-2 col-lg-2">
+                                                                <div class="form-group campo-proximo-pago">
+                                                                    <label for="fechaProximoPagoVisual"
+                                                                        class="textNegrilla">
+                                                                        Próximo pago:
+                                                                    </label>
+                                                                    <input type="text" id="fechaProximoPagoVisual"
+                                                                        class="form-control" disabled />
+                                                                </div>
+                                                            </div>
+                                                        </article>
 
                                                     </div>
+
                                                 </div>
+
 
                                                 <!-- Inicio tab4 -->
                                                 <div class="tab-pane" id="tab4">
-                                                    <div class="row">
-                                                        <div class="col-lg-12 col-md-12 col-sm-12">
-                                                            <div class="row text-center"><strong>IDENTIFICACIÓN DE QUIEN
-                                                                    REALIZA LA TRANSACCIÓN</strong>
-                                                                <hr>
-                                                            </div>
-                                                            <div class="row">
-                                                                <div class="col-lg-3 col-md-3 col-sm-3">
-                                                                    <div class="form-group">
-                                                                        <label>Consecutivo:</label>
-                                                                        <input type="text" class="form-control"
-                                                                            placeholder="">
+                                                    <form autocomplete="off" id="form" [formGroup]="formSarlaft">
+                                                        <div class="row">
+                                                            <div class="col-lg-12 col-md-12 col-sm-12">
+                                                                <div class="row text-center"><strong>IDENTIFICACIÓN DE
+                                                                        QUIEN
+                                                                        REALIZA LA TRANSACCIÓN</strong>
+                                                                    <hr>
+                                                                </div>
+                                                                <div class="row">
+                                                                    <div class="col-lg-3 col-md-3 col-sm-3">
+                                                                        <div class="form-group">
+                                                                            <label><strong>Documento:</strong></label>
+                                                                            <input type="text" class="form-control"
+                                                                                placeholder=""
+                                                                                formControlName="numeroDocumento"
+                                                                                maxlength="20"
+                                                                                (blur)="buscarDocumentoSarlaft()">
+                                                                        </div>
+                                                                    </div>
+                                                                    <div class="col-lg-6 col-md-6 col-sm-6">
+                                                                        <div class="form-group">
+                                                                            <label><strong>Tipo
+                                                                                    documento:</strong></label>
+                                                                            <select name="selectTd" id=""
+                                                                                class="form-control"
+                                                                                formControlName="idTipoDocumento">
+                                                                                <option [ngValue]="null">--seleccione
+                                                                                </option>
+                                                                                <option
+                                                                                    *ngFor="let i of ListTipoDocumento"
+                                                                                    [ngValue]="i.IdClase">
+                                                                                    {{i.Descripcion}}
+                                                                                </option>
+                                                                            </select>
+                                                                        </div>
+                                                                    </div>
+                                                                    <div class="col-lg-3 col-md-3 col-sm-3"></div>
+
+                                                                </div>
+
+                                                                <div class="row">
+                                                                    <div class="col-lg-3 col-md-3 col-sm-3">
+                                                                        <div class="form-group">
+                                                                            <label><strong>Primer
+                                                                                    nombre:</strong></label>
+                                                                            <input type="text" class="form-control"
+                                                                                placeholder=""
+                                                                                formControlName="primerNombre"
+                                                                                maxlength="100">
+                                                                        </div>
+                                                                    </div>
+                                                                    <div class="col-lg-3 col-md-3 col-sm-3">
+                                                                        <div class="form-group">
+                                                                            <label><strong>Segundo
+                                                                                    nombre:</strong></label>
+                                                                            <input type="text" class="form-control"
+                                                                                placeholder=""
+                                                                                formControlName="segundoNombre"
+                                                                                maxlength="20">
+                                                                        </div>
+                                                                    </div>
+                                                                    <div class="col-lg-3 col-md-3 col-sm-3">
+                                                                        <div class="form-group">
+                                                                            <label><strong>Primer
+                                                                                    apellido:</strong></label>
+                                                                            <input type="text" class="form-control"
+                                                                                placeholder=""
+                                                                                formControlName="primerApellido"
+                                                                                maxlength="20">
+                                                                        </div>
+                                                                    </div>
+                                                                    <div class="col-lg-3 col-md-3 col-sm-3">
+                                                                        <div class="form-group">
+                                                                            <label><strong>Segundo
+                                                                                    apellido:</strong></label>
+                                                                            <input type="text" class="form-control"
+                                                                                placeholder=""
+                                                                                formControlName="segundoApellido"
+                                                                                maxlength="20">
+                                                                        </div>
+                                                                    </div>
+
+                                                                </div>
+                                                                <div class="row">
+                                                                    <div class="col-lg-3 col-md-3 col-sm-3">
+                                                                        <div class="form-group">
+                                                                            <label><strong>Celular:</strong></label>
+                                                                            <input type="text" class="form-control"
+                                                                                placeholder="" formControlName="celular"
+                                                                                appSoloNumero maxlength="10">
+                                                                        </div>
+                                                                    </div>
+                                                                    <div class="col-lg-6 col-md-6 col-sm-6">
+                                                                        <div class="form-group">
+                                                                            <label><strong>Dirección:</strong></label>
+                                                                            <input type="text" class="form-control"
+                                                                                placeholder=""
+                                                                                formControlName="direccion"
+                                                                                maxlength="100">
+                                                                        </div>
                                                                     </div>
                                                                 </div>
-                                                                <div class="col-lg-3 col-md-3 col-sm-3">
-                                                                    <div class="form-group">
-                                                                        <label>Documento:</label>
-                                                                        <input type="text" class="form-control"
-                                                                            placeholder="">
-                                                                    </div>
-                                                                </div>
-                                                                <div class="col-lg-6 col-md-6 col-sm-6">
-                                                                    <div class="form-group">
-                                                                        <label>Tipo documento:</label>
-                                                                        <select name="selectTd" id=""
-                                                                            class="form-control">
-                                                                            <option value="1">--seleccione</option>
-                                                                        </select>
-                                                                    </div>
-                                                                </div>
+
 
                                                             </div>
-
-                                                            <div class="row">
-                                                                <div class="col-lg-3 col-md-3 col-sm-3">
-                                                                    <div class="form-group">
-                                                                        <label>Primer apellido:</label>
-                                                                        <input type="text" class="form-control"
-                                                                            placeholder="">
-                                                                    </div>
-                                                                </div>
-                                                                <div class="col-lg-3 col-md-3 col-sm-3">
-                                                                    <div class="form-group">
-                                                                        <label>Segundo apellido:</label>
-                                                                        <input type="text" class="form-control"
-                                                                            placeholder="">
-                                                                    </div>
-                                                                </div>
-                                                                <div class="col-lg-3 col-md-3 col-sm-3">
-                                                                    <div class="form-group">
-                                                                        <label>Primer nombre:</label>
-                                                                        <input type="text" class="form-control"
-                                                                            placeholder="">
-                                                                    </div>
-                                                                </div>
-                                                                <div class="col-lg-3 col-md-3 col-sm-3">
-                                                                    <div class="form-group">
-                                                                        <label>Segundo nombre:</label>
-                                                                        <input type="text" class="form-control"
-                                                                            placeholder="">
-                                                                    </div>
-                                                                </div>
-
-                                                            </div>
-                                                            <div class="row">
-                                                                <div class="col-lg-3 col-md-3 col-sm-3">
-                                                                    <div class="form-group">
-                                                                        <label>Celular:</label>
-                                                                        <input type="text" class="form-control"
-                                                                            placeholder="">
-                                                                    </div>
-                                                                </div>
-                                                                <div class="col-lg-6 col-md-6 col-sm-6">
-                                                                    <div class="form-group">
-                                                                        <label>Dirección:</label>
-                                                                        <input type="text" class="form-control"
-                                                                            placeholder="">
-                                                                    </div>
-                                                                </div>
-                                                            </div>
-
-
                                                         </div>
-                                                    </div>
+                                                    </form>
                                                 </div>
 
                                                 <!-- Inicio tab5 -->
@@ -1371,12 +1364,12 @@
                                                                         </thead>
                                                                         <tbody>
                                                                             <tr *ngFor="let i of ListCarteraConvenio">
-                                                                                <td>{{i.Tipo}}</td>
-                                                                                <td>{{i.Contrato}}</td>
-                                                                                <td>{{i.Entidad}}</td>
-                                                                                <td>{{i.FechaInicio | date :
+                                                                                <td>{{i.tipo}}</td>
+                                                                                <td>{{i.contrato}}</td>
+                                                                                <td>{{i.entidad}}</td>
+                                                                                <td>{{i.fechaInicio | date :
                                                                                     "yyyy/MM/dd"}}</td>
-                                                                                <td>{{i.Saldo | currency: '$' }}</td>
+                                                                                <td>{{i.saldo | currency: '$' }}</td>
                                                                                 <td class="operacionFija ">
                                                                                     <input type="checkbox"
                                                                                         name="importeSelect"
@@ -1408,196 +1401,336 @@
 
                                                 <!-- Inicio tab8 -->
                                                 <div class="tab-pane" id="tab8">
-                                                    <div class="row">
-                                                        <form autocomplete="off" id="form" [formGroup]="formPagoCupoTD">
-                                                            <div class="col-lg-12 col-md-12 col-sm-12 pad0R">
-                                                                <div
-                                                                    class="col-lg-2 col-md-2 col-sm-2  pad0R ">
+                                                    <div *ngIf="TipoTransaccionSelected == 5">
+                                                        <div class="row">
+                                                            <form autocomplete="off" id="form"
+                                                                [formGroup]="formPagoCupoTD">
+                                                                <div class="col-lg-12 col-md-12 col-sm-12 pad0R">
                                                                     <div
-                                                                        class="col-xs-12 col-md-12 col-lg-12 contorno-rutas div-espacio1 mar0R">
-                                                                        <span class="titulo">Con Corte</span>
-                                                                        <label class="radio-custom1 mar0R">
-                                                                            <input type="radio" class="radioB1"
-                                                                                [value]="1" formControlName="corte">
-                                                                            <span>Si</span>
-                                                                        </label>
-                                                                        <label class="radio-custom1 mar0R">
-                                                                            <input type="radio" class="radioB1"
-                                                                                [value]="0" formControlName="corte">
-                                                                            <span>No</span>
-                                                                        </label>
+                                                                        class="col-lg-2 col-md-2 col-sm-2 pad0R pad20T">
+                                                                        <div
+                                                                            class="col-xs-12 col-md-12 col-lg-12 contorno-rutas div-espacio1 mar0R">
+                                                                            <span class="titulo">Con Corte</span>
+                                                                            <label class="radio-custom1 mar0R">
+                                                                                <input type="radio" class="radioB1"
+                                                                                    [value]="1" formControlName="corte"
+                                                                                    (input)="obtenerPagoCuposTD()">
+                                                                                <span>Si</span>
+                                                                            </label>
+                                                                            <label class="radio-custom1 mar0R">
+                                                                                <input type="radio" class="radioB1"
+                                                                                    [value]="0" formControlName="corte"
+                                                                                    (input)="obtenerPagoCuposTD()">
+                                                                                <span>No</span>
+                                                                            </label>
+                                                                        </div>
+                                                                        <div
+                                                                            class="col-xs-12 col-md-12 col-lg-12 contorno-rutas div-espacio1 mar0R">
+                                                                            <span class="titulo">Compras</span>
+
+                                                                            <label class="radio-custom1 mar0R">
+                                                                                <input type="radio" class="radioB1"
+                                                                                    [value]="1" formControlName="compra"
+                                                                                    (input)="obtenerPagoCuposTD()">
+                                                                                <span>Si</span>
+                                                                            </label>
+                                                                            <label class="radio-custom1 mar0R">
+                                                                                <input type="radio" class="radioB1"
+                                                                                    [value]="0" formControlName="compra"
+                                                                                    (input)="obtenerPagoCuposTD()">
+                                                                                <span>No</span>
+                                                                            </label>
+                                                                        </div>
                                                                     </div>
                                                                     <div
-                                                                        class="col-xs-12 col-md-12 col-lg-12 contorno-rutas div-espacio1 mar0R">
-                                                                        <span class="titulo">Compras</span>
+                                                                        class="col-lg-10 col-md-10 col-sm-10 row pad0T pad0R pad20L">
 
-                                                                        <label class="radio-custom1 mar0R">
-                                                                            <input type="radio" class="radioB1"
-                                                                                [value]="1" formControlName="compra">
-                                                                            <span>Si</span>
-                                                                        </label>
-                                                                        <label class="radio-custom1 mar0R">
-                                                                            <input type="radio" class="radioB1"
-                                                                                [value]="0" formControlName="compra">
-                                                                            <span>No</span>
-                                                                        </label>
+                                                                        <div class="col-lg-4 col-md-4 col-sm-4">
+                                                                            <div class="form-group ">
+                                                                                <label
+                                                                                    class="radio-custom espacioCarinf"
+                                                                                    (change)="setearValorAutomaticoCupos()">
+                                                                                    <input type="radio"
+                                                                                        class="radioB1 mar0R"
+                                                                                        value="PagoRediferir"
+                                                                                        formControlName="tipoPago">
+                                                                                    <span><strong>Pago
+                                                                                            rediferir:</strong></span>
+                                                                                </label>
+                                                                                <input type="text"
+                                                                                    class="form-control espacioCarsup txt-bold1 txt-right ng-untouched ng-pristine txt-totalR"
+                                                                                    placeholder=""
+                                                                                    formControlName="valorRediferir"
+                                                                                    maxlength="12" appMonedaDirectiva>
+                                                                            </div>
+                                                                        </div>
+
+                                                                        <div class="col-lg-4 col-md-4 col-sm-4">
+                                                                            <div class="form-group ">
+                                                                                <label
+                                                                                    class="radio-custom espacioCarinf"
+                                                                                    (change)="setearValorAutomaticoCupos()">
+                                                                                    <input type="radio"
+                                                                                        class="radioB1 mar0R"
+                                                                                        value="PagoMinimo"
+                                                                                        formControlName="tipoPago">
+                                                                                    <span><strong>Pago
+                                                                                            mínimo:</strong></span>
+                                                                                </label>
+                                                                                <input type="text"
+                                                                                    class="form-control espacioCarsup txt-bold1 txt-right ng-untouched ng-pristine txt-totalR"
+                                                                                    placeholder=""
+                                                                                    formControlName="valorPagoMinimo"
+                                                                                    maxlength="12" appMonedaDirectiva>
+                                                                            </div>
+                                                                        </div>
+
+                                                                        <div class="col-lg-4 col-md-4 col-sm-4">
+                                                                            <div class="form-group ">
+                                                                                <label
+                                                                                    class="radio-custom espacioCarinf"
+                                                                                    (change)="setearValorAutomaticoCupos()">
+                                                                                    <input type="radio"
+                                                                                        class="radioB1 mar0R"
+                                                                                        value="PagoTotal"
+                                                                                        formControlName="tipoPago">
+                                                                                    <span><strong>Pago
+                                                                                            total:</strong></span>
+                                                                                </label>
+                                                                                <input type="text"
+                                                                                    class="form-control espacioCarsup txt-bold1 txt-right ng-untouched ng-pristine txt-totalR"
+                                                                                    placeholder=""
+                                                                                    formControlName="valorPagoTotal"
+                                                                                    maxlength="12" appMonedaDirectiva>
+                                                                            </div>
+                                                                        </div>
+
+
+                                                                        <div class="col-lg-8 col-md-8 col-sm-8">
+                                                                            <br>
+                                                                            <div class="form-group mar5B">
+                                                                                <label class="espacioCarinf"><strong>Fecha
+                                                                                        rediferir:</strong>
+                                                                                    {{FechaRediferir
+                                                                                    | date : "yyyy/MM/dd"}}</label>
+                                                                            </div>
+                                                                        </div>
+                                                                        <div class="col-lg-8 col-md-8 col-sm-8">
+                                                                            <div class="form-group">
+                                                                                <label class="espacioCarinf"><strong>Cuota
+                                                                                        manejo: </strong>{{
+                                                                                    formPagoCupoTD.get('valorCuotaManejo')?.value
+                                                                                    | currency: '$' }}</label>
+                                                                            </div>
+                                                                        </div>
+
+
                                                                     </div>
                                                                 </div>
-                                                                <div class="col-lg-10 col-md-10 col-sm-10 row pad0T pad0R pad20L">
+                                                            </form>
+                                                        </div>
+                                                        <div class="ac-sgg">
+                                                            <input class="ac-input-sg" id="ac-sg-5" name="ac-sg-5"
+                                                                type="checkbox" />
+                                                            <label class="ac-label-sg" for="ac-sg-5">Detalle
+                                                                avances</label>
+                                                            <article class="ac-text-sg">
 
-                                                                    <div class="col-lg-4 col-md-4 col-sm-4">
+
+                                                                <div class="row mar5L mar5R">
+                                                                    <div class="tabla-wrapper">
+                                                                        <table id="TablaCheques"
+                                                                            class="table table-sm mar5L mar5R">
+                                                                            <thead>
+                                                                                <tr class="nowrap">
+                                                                                    <th>Cuenta</th>
+                                                                                    <th>Saldo efectivo</th>
+                                                                                    <th>Saldo canje</th>
+                                                                                    <th>Interés anticipado</th>
+                                                                                    <th>Interés vencido</th>
+                                                                                    <th>Interés contingente</th>
+                                                                                    <th>Interés mora</th>
+                                                                                    <th>Otros</th>
+                                                                                    <th>Desembolso</th>
+                                                                                </tr>
+                                                                            </thead>
+                                                                            <tbody>
+                                                                                <tr
+                                                                                    *ngFor="let item of ListRegistroPagoCupoTD">
+                                                                                    <td>
+                                                                                        {{
+                                                                                        item.intOficina.toString().padStart(3,'0')
+                                                                                        }}-
+                                                                                        {{
+                                                                                        item.intProducto.toString().padStart(3,'0')
+                                                                                        }}-
+                                                                                        {{
+                                                                                        item.lngConsecutivo.toString().padStart(7,'0')
+                                                                                        }}-
+                                                                                        {{ item.intDigito }}
+                                                                                    </td>
+                                                                                    <td style="text-align: right;">
+                                                                                        {{ item.curEfectivo | currency:
+                                                                                        '$'}}
+                                                                                    </td>
+                                                                                    <td style="text-align: right;">
+                                                                                        {{ item.curCanje | currency:
+                                                                                        '$'}}
+                                                                                    </td>
+                                                                                    <td style="text-align: right;">
+                                                                                        {{ item.curIntAnticipado |
+                                                                                        currency: '$'}}
+                                                                                    </td>
+                                                                                    <td style="text-align: right;">
+                                                                                        {{ item.curIntCalVen | currency:
+                                                                                        '$'}}
+                                                                                    </td>
+                                                                                    <td style="text-align: right;">
+                                                                                        {{ item.curIntContigencia |
+                                                                                        currency: '$'}}
+                                                                                    </td>
+                                                                                    <td style="text-align: right;">
+                                                                                        {{ item.curIntMora | currency:
+                                                                                        '$'}}
+                                                                                    </td>
+                                                                                    <td style="text-align: right;">
+                                                                                        {{ item.deducibles | currency:
+                                                                                        '$'}}
+                                                                                    </td>
+                                                                                    <td>
+                                                                                        {{ item.matricula | date :
+                                                                                        "yyyy/MM/dd
+                                                                                        hh:mm:ss"}}
+                                                                                    </td>
+                                                                                </tr>
+                                                                            </tbody>
+                                                                        </table>
+                                                                    </div>
+                                                                </div>
+                                                            </article>
+                                                        </div>
+                                                    </div>
+
+                                                    <div *ngIf="TipoTransaccionSelected == 6">
+                                                        <div class="row">
+                                                            <form autocomplete="off" id="form"
+                                                                [formGroup]="formAvanceRota">
+
+                                                                <div class="col-lg-12 col-md-12 col-sm-12 pad0R">
+                                                                    <div class="row mar5L mar5R">
+                                                                        <div class="tabla-wrapper">
+                                                                            <table id="TablaCheques"
+                                                                                class="table table-sm mar5L mar5R">
+                                                                                <thead>
+                                                                                    <tr class="nowrap">
+                                                                                        <th>Cupo</th>
+                                                                                        <th>Cupo disponible</th>
+                                                                                        <th>Interés vencido</th>
+                                                                                        <th>Interés mora</th>
+                                                                                        <th class="col-num-sm">Bloqueos
+                                                                                        </th>
+                                                                                        <th class="col-num-sm"
+                                                                                            title="Días máximos en mora">
+                                                                                            Días
+                                                                                            máx. mora</th>
+                                                                                        <th class="col-num-sm"
+                                                                                            title="Cuotas en mora en otra entidad">
+                                                                                            Cuotas mora otra</th>
+                                                                                    </tr>
+                                                                                </thead>
+                                                                                <tbody>
+                                                                                    <tr>
+                                                                                        <td class="text-center">{{
+                                                                                            formAvanceRota.get('idCupoRota')?.value
+                                                                                            }}
+                                                                                        </td>
+                                                                                        <td class="txt-right">{{
+                                                                                            formAvanceRota.get('valorCupoDisp')?.value
+                                                                                            | currency:'$'}}
+                                                                                        </td>
+                                                                                        <td class="txt-right">{{
+                                                                                            formAvanceRota.get('interesVencido')?.value
+                                                                                            | currency:'$'}}
+                                                                                        </td>
+                                                                                        <td class="txt-right">{{
+                                                                                            formAvanceRota.get('interesMora')?.value
+                                                                                            | currency:'$'}}
+                                                                                        </td>
+                                                                                        <td class="text-center">{{
+                                                                                            formAvanceRota.get('bloqueos')?.value
+                                                                                            }}</td>
+                                                                                        <td class="text-center">{{
+                                                                                            formAvanceRota.get('diasMaxMora')?.value
+                                                                                            }}
+                                                                                        </td>
+                                                                                        <td class="text-center">{{
+                                                                                            formAvanceRota.get('cuotasMoraOtr')?.value
+                                                                                            }}
+                                                                                        </td>
+                                                                                    </tr>
+                                                                                </tbody>
+                                                                            </table>
+                                                                        </div>
+                                                                    </div>
+                                                                    <hr>
+                                                                </div>
+
+                                                                <div class="col-lg-12 col-md-12 col-sm-12 pad0R">
+
+                                                                    <div class="col-lg-3 col-md-3 col-sm-3">
                                                                         <div class="form-group ">
-                                                                            <label class="radio-custom espacioCarinf" (change)="setearValorAutomaticoCupos()">
-                                                                                <input type="radio"
-                                                                                    class="radioB1 mar0R"
-                                                                                    value="PagoRediferir"
-                                                                                    formControlName="tipoPago">
-                                                                                <span><strong>Pago
-                                                                                        rediferir:</strong></span>
+                                                                            <label><strong>Valor avance:</strong>
                                                                             </label>
                                                                             <input type="text"
                                                                                 class="form-control espacioCarsup txt-bold1 txt-right ng-untouched ng-pristine txt-totalR"
                                                                                 placeholder=""
-                                                                                formControlName="valorRediferir"
-                                                                                appMonedaDirectiva>
+                                                                                formControlName="valorAvance"
+                                                                                maxlength="12" appMonedaDirectiva
+                                                                                (blur)="capturarTipoGravamen()">
                                                                         </div>
                                                                     </div>
 
-                                                                    <div class="col-lg-4 col-md-4 col-sm-4">
-                                                                        <div class="form-group ">
-                                                                            <label class="radio-custom espacioCarinf" (change)="setearValorAutomaticoCupos()">
-                                                                                <input type="radio"
-                                                                                    class="radioB1 mar0R"
-                                                                                    value="PagoMinimo"
-                                                                                    formControlName="tipoPago">
-                                                                                <span><strong>Pago
-                                                                                        mínimo:</strong></span>
-                                                                            </label>
-                                                                            <input type="text"
-                                                                                class="form-control espacioCarsup txt-bold1 txt-right ng-untouched ng-pristine txt-totalR"
-                                                                                placeholder=""
-                                                                                formControlName="valorPagoMinimo"
-                                                                                appMonedaDirectiva>
-                                                                        </div>
-                                                                    </div>
-
-                                                                    <div class="col-lg-4 col-md-4 col-sm-4">
-                                                                        <div class="form-group ">
-                                                                            <label class="radio-custom espacioCarinf" (change)="setearValorAutomaticoCupos()">
-                                                                                <input type="radio"
-                                                                                    class="radioB1 mar0R"
-                                                                                    value="PagoTotal"
-                                                                                    formControlName="tipoPago">
-                                                                                <span><strong>Pago
-                                                                                        total:</strong></span>
-                                                                            </label>
-                                                                            <input type="text"
-                                                                                class="form-control espacioCarsup txt-bold1 txt-right ng-untouched ng-pristine txt-totalR"
-                                                                                placeholder=""
-                                                                                formControlName="valorPagoTotal"
-                                                                                appMonedaDirectiva>
-                                                                        </div>
-                                                                    </div>
-
-                                                                    <div class="col-lg-12 col-md-12 col-sm-12">
-                                                                        <div class="form-group mar5B">
-                                                                            <label class="espacioCarinf"><strong>Fecha
-                                                                                    rediferir:</strong> {{FechaRediferir
-                                                                                | date : "yyyy/MM/dd"}}</label>
-                                                                        </div>
-                                                                    </div>
-                                                                    <div class="col-lg-12 col-md-12 col-sm-12">
+                                                                    <div class="col-lg-3 col-md-3 col-sm-3">
                                                                         <div class="form-group">
-                                                                            <label class="espacioCarinf"><strong>Cuota
-                                                                                    manejo:</strong> 0.00</label>
+                                                                            <label><strong>Tipo
+                                                                                    gravamen:</strong></label>
+                                                                            <select class="form-control"
+                                                                                (change)="capturarTipoGravamen()"
+                                                                                formControlName="tipoGravamen">
+                                                                                <option value=0>--seleccione</option>
+                                                                                <option *ngFor="let i of ListTiposGMF"
+                                                                                    [value]="i.intClase">
+                                                                                    {{i.strDescripcion}}</option>
+                                                                            </select>
                                                                         </div>
                                                                     </div>
 
+                                                                    <div class="col-lg-3 col-md-3 col-sm-3">
+                                                                        <div class="form-group">
+                                                                            <label><strong>Valor
+                                                                                    gravamen:</strong></label>
+                                                                            <input class="form-control txt-right"
+                                                                                type="text"
+                                                                                formControlName="valorGravamen"
+                                                                                appMonedaDirectiva>
+                                                                        </div>
+                                                                    </div>
+
+                                                                    <div class="col-lg-3 col-md-3 col-sm-3">
+                                                                        <div class="form-group">
+                                                                            <label><strong>Valor
+                                                                                    deducibles:</strong></label>
+                                                                            <input class="form-control txt-right"
+                                                                                type="text"
+                                                                                formControlName="valorDeducibles"
+                                                                                appMonedaDirectiva>
+                                                                        </div>
+                                                                    </div>
 
                                                                 </div>
-                                                            </div>
-                                                        </form>
+                                                            </form>
+                                                        </div>
                                                     </div>
-                                                    <div class="ac-sgg">
-                                                        <input class="ac-input-sg" id="ac-sg-5" name="ac-sg-5"
-                                                            type="checkbox" />
-                                                        <label class="ac-label-sg" for="ac-sg-5">Detalle avances</label>
-                                                        <article class="ac-text-sg">
-
-
-                                                            <div class="row">
-                                                                <div class="tabla-wrapper">
-                                                                    <table id="TablaCheques"
-                                                                        class="table table-sm mar5L mar5R">
-                                                                        <thead>
-                                                                            <tr class="nowrap">
-                                                                                <th>Cuenta</th>
-                                                                                <th>Saldo efectivo</th>
-                                                                                <th>Saldo canje</th>
-                                                                                <th>Interés anticipado</th>
-                                                                                <th>Interés vencido</th>
-                                                                                <th>Interés contingente</th>
-                                                                                <th>Interés mora</th>
-                                                                                <th>Otros</th>
-                                                                                <th>Desembolso</th>
-                                                                            </tr>
-                                                                        </thead>
-                                                                        <tbody>
-                                                                            <tr
-                                                                                *ngFor="let item of ListRegistroPagoCupoTD">
-                                                                                <td>
-                                                                                    {{
-                                                                                    item.intOficina.toString().padStart(3,'0')
-                                                                                    }}-
-                                                                                    {{
-                                                                                    item.intProducto.toString().padStart(3,'0')
-                                                                                    }}-
-                                                                                    {{
-                                                                                    item.lngConsecutivo.toString().padStart(7,'0')
-                                                                                    }}-
-                                                                                    {{ item.intDigito }}
-                                                                                </td>
-                                                                                <td style="text-align: right;">
-                                                                                    {{ item.curEfectivo | currency:
-                                                                                    '$'}}
-                                                                                </td>
-                                                                                <td style="text-align: right;">
-                                                                                    {{ item.curCanje | currency:
-                                                                                    '$'}}
-                                                                                </td>
-                                                                                <td style="text-align: right;">
-                                                                                    {{ item.curIntAnticipado |
-                                                                                    currency: '$'}}
-                                                                                </td>
-                                                                                <td style="text-align: right;">
-                                                                                    {{ item.curIntCalVen | currency:
-                                                                                    '$'}}
-                                                                                </td>
-                                                                                <td style="text-align: right;">
-                                                                                    {{ item.curIntContigencia |
-                                                                                    currency: '$'}}
-                                                                                </td>
-                                                                                <td style="text-align: right;">
-                                                                                    {{ item.curIntMora | currency:
-                                                                                    '$'}}
-                                                                                </td>
-                                                                                <td style="text-align: right;">
-                                                                                    {{ item.Deducibles | currency:
-                                                                                    '$'}}
-                                                                                </td>
-                                                                                <td>
-                                                                                    {{ item.Matricula | date :
-                                                                                    "yyyy/MM/dd
-                                                                                    hh:mm:ss"}}
-                                                                                </td>
-                                                                            </tr>
-                                                                        </tbody>
-                                                                    </table>
-                                                                </div>
-                                                            </div>
-                                                        </article>
-                                                    </div>
-
 
                                                 </div>
 
@@ -1616,7 +1749,7 @@
                                     <label class="txt-principal txt-bold">Efectivo:</label>
                                     <input type="text" appMonedaDirectiva class="form-control txt-bold txt-right"
                                         [(ngModel)]="TotalEfectivo" (blur)="recalcularSaldoTotal()"
-                                        [disabled]="!HabilitaEfectivo" maxlength="12" />
+                                        (blur)="habilitarSarlaft()" [disabled]="!HabilitaEfectivo" maxlength="12" />
                                 </div>
                                 <div class="form-group">
                                     <label class="txt-principal txt-bold">Cheque:</label>
@@ -1832,10 +1965,10 @@
                         <tbody>
                             <tr *ngFor="let i of ListDocumentosBusqueda" (click)="seleccionarOtraTransaccionNombres(i)">
                                 <td data-dismiss="modal">
-                                    {{i.Documento}}
+                                    {{i.documento}}
                                 </td>
                                 <td data-dismiss="modal">
-                                    {{i.Nombre}}
+                                    {{i.nombre}}
                                 </td>
                             </tr>
                         </tbody>
@@ -1970,12 +2103,12 @@
                                 </tr>
                             </thead>
                             <tbody>
-                                <tr *ngFor="let i of ListDocumentosBusqueda" (click)="mapDocumento(i.Documento)">
+                                <tr *ngFor="let i of ListDocumentosBusqueda" (click)="mapDocumento(i.documento)">
                                     <td data-dismiss="modal">
-                                        {{i.Documento}}
+                                        {{i.documento}}
                                     </td>
                                     <td data-dismiss="modal">
-                                        {{i.Nombre}}
+                                        {{i.nombre}}
                                     </td>
                                 </tr>
                             </tbody>
