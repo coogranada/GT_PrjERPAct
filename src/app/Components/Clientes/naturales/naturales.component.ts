@@ -10498,15 +10498,29 @@ export class NaturalesComponent implements OnInit, OnDestroy  {
             this.terceroSave.get('NumeroDocumento')?.setValue(this.basicosFrom.value.numeroDocumento);
             this.terceroSave.get('IdTipoDocumento')?.setValue(this.basicosFrom.value.tipoDocumento);
 
-            if (this.basicosFrom.value.ciudadExpedicion !== undefined && this.basicosFrom.value.ciudadExpedicion !== null ) {
-              if(this.basicosFrom.value.ciudadExpedicion.IdCiudad !== '' && this.basicosFrom.value.ciudadExpedicion.IdCiudad !== undefined 
-            && this.basicosFrom.value.ciudadExpedicion.IdCiudad !== null) {
-              this.terceroSave.get('IdCiudadExpeDto')?.setValue(this.basicosFrom.value.ciudadExpedicion.IdCiudad);
+            const ciudadExpedicion = this.basicosFrom.value.ciudadExpedicion;
+            const ciudadExpEdit = this.BasicosEdit.value.EditCiudadExp;
+
+            if (ciudadExpedicion !== undefined && ciudadExpedicion !== null) {
+
+              if (
+                ciudadExpedicion.IdCiudad !== '' &&
+                ciudadExpedicion.IdCiudad !== undefined &&
+                ciudadExpedicion.IdCiudad !== null
+              ) {
+                this.terceroSave.get('IdCiudadExpeDto')?.setValue(ciudadExpedicion.IdCiudad);
+              } else {
+                this.terceroSave.get('IdCiudadExpeDto')?.setValue(+ciudadExpedicion);
+              }
+
+            } else if (ciudadExpEdit?.IdCiudad != null) {
+
+              this.terceroSave.get('IdCiudadExpeDto')?.setValue(ciudadExpEdit.IdCiudad);
+
             } else {
-              this.terceroSave.get('IdCiudadExpeDto')?.setValue(+this.basicosFrom.value.ciudadExpedicion);
-            }
-            } else {
-              this.terceroSave.get('IdCiudadExpeDto')?.setValue(this.BasicosEdit.value.EditCiudadExp.IdCiudad);
+
+              this.terceroSave.get('IdCiudadExpeDto')?.setValue(null);
+
             }
             
             
@@ -10653,15 +10667,30 @@ export class NaturalesComponent implements OnInit, OnDestroy  {
           this.basicoSave.get('IdSegmento')?.setValue(Number(StorageSecurity.getItem('seg')));
           this.terceroSave.get('NumeroDocumento')?.setValue(this.basicosFrom.value.numeroDocumento);
           this.terceroSave.get('IdTipoDocumento')?.setValue(this.basicosFrom.value.tipoDocumento);
-          if (this.basicosFrom.value.ciudadExpedicion !== undefined && this.basicosFrom.value.ciudadExpedicion !== null) {
-            if(this.basicosFrom.value.ciudadExpedicion.IdCiudad !== '' && this.basicosFrom.value.ciudadExpedicion.IdCiudad !== undefined 
-            && this.basicosFrom.value.ciudadExpedicion.IdCiudad !== null) {
-              this.terceroSave.get('IdCiudadExpeDto')?.setValue(this.basicosFrom.value.ciudadExpedicion.IdCiudad);
+          if (this.basicosFrom.value.ciudadExpedicion !== undefined &&
+            this.basicosFrom.value.ciudadExpedicion !== null) {
+
+            if (this.basicosFrom.value.ciudadExpedicion.IdCiudad !== '' &&
+              this.basicosFrom.value.ciudadExpedicion.IdCiudad !== undefined &&
+              this.basicosFrom.value.ciudadExpedicion.IdCiudad !== null) {
+
+              this.terceroSave.get('IdCiudadExpeDto')?.setValue(
+                this.basicosFrom.value.ciudadExpedicion.IdCiudad
+              );
+
             } else {
-              this.terceroSave.get('IdCiudadExpeDto')?.setValue(+this.basicosFrom.value.ciudadExpedicion);
+
+              this.terceroSave.get('IdCiudadExpeDto')?.setValue(
+                +this.basicosFrom.value.ciudadExpedicion
+              );
             }
+
           } else {
-            this.terceroSave.get('IdCiudadExpeDto')?.setValue(this.BasicosEdit.value.EditCiudadExp.IdCiudad);
+
+            this.terceroSave.get('IdCiudadExpeDto')?.setValue(
+              this.BasicosEdit.value.EditCiudadExp?.IdCiudad ?? null
+            );
+
           }
           if (this.basicosFrom.value.ciudadNacimiento !== undefined && this.basicosFrom.value.ciudadNacimiento !== null) {
              if(this.basicosFrom.value.ciudadNacimiento.IdCiudad !== '' && this.basicosFrom.value.ciudadNacimiento.IdCiudad !== undefined 

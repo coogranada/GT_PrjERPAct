@@ -5893,7 +5893,9 @@ export class DisponiblesComponent implements OnInit {
           this.bloquearbtnActalizar = false;
         }
       } else if (this.DisponibleOperacionFrom.get('Codigo')?.value === '32') {  // Cambio de libreta o tarjeta
-        if (this.DisponibleForm.get('IdMedioPago')?.value === '0' || this.DisponibleForm.get('IdMedioPago')?.value === 0) {
+        if (this.DisponibleForm.get('IdMedioPago')?.value === '0' ||
+          this.DisponibleForm.get('IdMedioPago')?.value === 0) {
+          // CAMBIO DE LIBRETA
           if (this.DisponibleForm.get('Inicial')?.value !== null
             && this.DisponibleForm.get('Inicial')?.value !== undefined
             && this.DisponibleForm.get('Inicial')?.value !== '') {
@@ -5902,8 +5904,7 @@ export class DisponiblesComponent implements OnInit {
               result => {
                 this.loading.hide();
                 this.BloquearAsociado = false;
-                this.notif.success('Exitoso', 'El cambio de libreta o tarjeta se realizó correctamente.',
-                  ConfiguracionNotificacion.configRightTop);
+                this.notif.success('Exitoso','El cambio de libreta o tarjeta se realizó correctamente.',ConfiguracionNotificacion.configRightTop);
                 this.accionSeleccionada = false;
                 this.BloquearNumeroTarjeta = false;
                 this.btnGuardar = true;
@@ -5919,14 +5920,12 @@ export class DisponiblesComponent implements OnInit {
                   CuponFinalAnterior: this.talonario.Final,
                   CuponIncialActualiza: Number(this.DisponibleForm.get('Inicial')?.value),
                   CuponFinalActualiza: Number(this.DisponibleForm.get('Final')?.value)
-                }
+                };
                 this.Guardarlog(cambioLibretaTarjeta);
-                if (this.DisponibleForm.get('IdMedioPago')?.value !== 0){ // no se genera para libretas
-                  setTimeout(() => {
-                    this.ObtenerHistorial();
-                    this.NovedadesAhorrosPDF('Cambio de libreta', "", true);
-                  }, 1000);
-              }                              
+                // Actualizar historial. No generar PDF para libretas.
+                setTimeout(() => {
+                  this.ObtenerHistorial();
+                }, 1000);
                 this.itemsDataObejct = [];
                 this.BuscarPorCuenta();
                 this.BloquearCuponInicial = false;
@@ -5941,31 +5940,19 @@ export class DisponiblesComponent implements OnInit {
             );
           }
         } else {
+          // CAMBIO DE TARJETA
           if (this.DisponibleForm.get('NumeroTarjeta')?.value !== null
             && this.DisponibleForm.get('NumeroTarjeta')?.value !== undefined
             && this.DisponibleForm.get('NumeroTarjeta')?.value !== '') {
             this.loading.show();
             this.dataUser = StorageSecurity.getData();
             this.DisponibleForm.get('IdUsuarioERP')?.setValue(this.dataUser.IdUsuario);
-            // Notificador
-            var IdTercero = +this.DisponibleForm.get('LngTercero')?.value;
-            var IdCuenta = +this.DisponibleForm.get('IdCuenta')?.value;
-            if (this.DisponibleForm.get('IdMedioPago')?.value == 50 || this.DisponibleForm.get('IdMedioPago')?.value == 70 || this.DisponibleForm.get('IdMedioPago')?.value == 10 || this.DisponibleForm.get('IdMedioPago')?.value == 60) {
-              this.DisponiblesServices.CreaNotificacion(IdTercero, IdCuenta, 6, '00').subscribe( //ysalazar mal 
-                result => {
-                },
-                error => {
-                  const errorMessage = <any>error;
-                  console.log(errorMessage);
-                }
-              );
-            }
-            // fin notificador 
+            const IdTercero = +this.DisponibleForm.get('LngTercero')?.value;
             this.DisponiblesServices.ActualizarLibretaTarjeta(this.DisponibleForm.value).subscribe(
               result => {
                 this.loading.hide();
                 this.BloquearAsociado = false;
-                this.notif.success('Exitoso', 'El cambio de libreta o tarjeta se realizó correctamente.', ConfiguracionNotificacion.configRightTop);
+                this.notif.success('Exitoso','El cambio de libreta o tarjeta se realizó correctamente.',ConfiguracionNotificacion.configRightTop);
                 this.accionSeleccionada = false;
                 this.BloquearNumeroTarjeta = false;
                 this.btnGuardar = true;
@@ -5979,18 +5966,32 @@ export class DisponiblesComponent implements OnInit {
                 let cambioTarjetaLog: any = {
                   NumeroTarjetaAnterior: this.tarjetaOld,
                   NumeroTarjetaActuliza: Number(this.DisponibleForm.get('NumeroTarjeta')?.value)
-                }
+                };
                 this.Guardarlog(cambioTarjetaLog);
+                // Notificar solamente después de actualizar exitosamente.
+                const medioPago = Number(this.DisponibleForm.get('IdMedioPago')?.value);
+                if (medioPago === 50 || medioPago === 70 || medioPago === 10 || medioPago === 60) {
+                  const IdCuenta = +result.IdCuenta;
+                  this.DisponiblesServices.CreaNotificacion(IdTercero,IdCuenta,6,'00').subscribe(
+                    result => {
+                    },
+                    error => {
+                      const errorMessage = <any>error;
+                      console.log(errorMessage);
+                    }
+                  );
+                }
                 this.itemsDataObejct = [];
                 this.BuscarPorCuenta();
                 this.BloquearCuponInicial = false;
                 this.BloquearMedioPago = false;
-                if (this.DisponibleForm.get('IdMedioPago')?.value !== 0){ // no se genera para libretas
+                // Generar PDF únicamente para tarjetas.
+                if (Number(this.DisponibleForm.get('IdMedioPago')?.value) !== 0) {
                   setTimeout(() => {
                     this.NovedadesAhorrosPDF('Cambio de tarjeta', "", true);
-                    this.ObtenerHistorial();                   
+                    this.ObtenerHistorial();
                   }, 1000);
-              }             
+                }
                 this.DisponibleOperacionFrom.get('Codigo')?.reset();
               },
               error => {
@@ -6001,20 +6002,21 @@ export class DisponiblesComponent implements OnInit {
             );
           }
         }
-        
-      
-      } else if (this.DisponibleOperacionFrom.get('Codigo')?.value === '33') {  // Correccion de libreta o tarjeta
-
-        if (this.DisponibleForm.get('IdMedioPago')?.value === '0' || this.DisponibleForm.get('IdMedioPago')?.value === 0) {
-          if (this.DisponibleForm.get('Inicial')?.value !== null
-            && this.DisponibleForm.get('Inicial')?.value !== undefined
-            && this.DisponibleForm.get('Inicial')?.value !== '') {
+      } else if (this.DisponibleOperacionFrom.get('Codigo')?.value === '33') {  // Corrección de libreta o tarjeta
+        if (this.DisponibleForm.get('IdMedioPago')?.value === '0' ||
+            this.DisponibleForm.get('IdMedioPago')?.value === 0) {
+          // CORRECCIÓN DE LIBRETA
+          if (this.DisponibleForm.get('Inicial')?.value !== null &&
+              this.DisponibleForm.get('Inicial')?.value !== undefined &&
+              this.DisponibleForm.get('Inicial')?.value !== '') {
             this.loading.show();
-            this.DisponiblesServices.ActualizarLibretaTarjetaSinCobro(this.DisponibleForm.value).subscribe(
+            this.DisponiblesServices.ActualizarLibretaTarjetaSinCobro(
+              this.DisponibleForm.value
+            ).subscribe(
               result => {
                 this.loading.hide();
                 this.BloquearAsociado = false;
-                this.notif.success('Exitoso', 'Cambio de libreta o tarjeta se realizó correctamente.', ConfiguracionNotificacion.configRightTop);
+                this.notif.success('Exitoso','Cambio de libreta o tarjeta se realizó correctamente.',ConfiguracionNotificacion.configRightTop);
                 this.accionSeleccionada = false;
                 this.BloquearNumeroTarjeta = false;
                 this.btnGuardar = true;
@@ -6028,14 +6030,19 @@ export class DisponiblesComponent implements OnInit {
                 let correccionLibretaTarjeta: any = {
                   CuponInicialAnterior: this.talonario.Inicial,
                   CuponFinalAnterior: this.talonario.Final,
-                  CuponIncialActualiza: Number(this.DisponibleForm.get('Inicial')?.value),
-                  CuponFinalActualiza: Number(this.DisponibleForm.get('Final')?.value)
-                }
+                  CuponIncialActualiza: Number(
+                    this.DisponibleForm.get('Inicial')?.value
+                  ),
+                  CuponFinalActualiza: Number(
+                    this.DisponibleForm.get('Final')?.value
+                  )
+                };
                 this.Guardarlog(correccionLibretaTarjeta);
                 this.itemsDataObejct = [];
                 this.BuscarPorCuenta();
                 this.BloquearCuponInicial = false;
                 this.BloquearMedioPago = false;
+                // Se conserva la generación del PDF de corrección de libreta.
                 setTimeout(() => {
                   this.NovedadesAhorrosPDF('Corrección de libreta', "", true);
                   this.ObtenerHistorial();
@@ -6044,37 +6051,32 @@ export class DisponiblesComponent implements OnInit {
               },
               error => {
                 this.loading.hide();
-                const errorMessage = <any>error;
-                console.log(errorMessage);
+                console.error('Error al corregir libreta:', error);
+                this.notif.error('Error','No fue posible realizar la corrección de libreta.',ConfiguracionNotificacion.configRightTop);
               }
             );
           }
         } else {
-          if (this.DisponibleForm.get('NumeroTarjeta')?.value !== null
-            && this.DisponibleForm.get('NumeroTarjeta')?.value !== undefined
-            && this.DisponibleForm.get('NumeroTarjeta')?.value !== '' || this.TipoNovedad != "") {              
+          // CORRECCIÓN DE TARJETA
+          if (            (
+              this.DisponibleForm.get('NumeroTarjeta')?.value !== null &&
+              this.DisponibleForm.get('NumeroTarjeta')?.value !== undefined &&
+              this.DisponibleForm.get('NumeroTarjeta')?.value !== ''
+            ) || this.TipoNovedad != ""
+          ) {
             this.loading.show();
             this.dataUser = StorageSecurity.getData();
-            this.DisponibleForm.get('IdUsuarioERP')?.setValue(this.dataUser.IdUsuario);
-            // Notificador
-            var IdTercero = +this.DisponibleForm.get('LngTercero')?.value;
-            var IdCuenta = +this.DisponibleForm.get('IdCuenta')?.value;
-            if (this.DisponibleForm.get('IdMedioPago')?.value == 50 || this.DisponibleForm.get('IdMedioPago')?.value == 70 || this.DisponibleForm.get('IdMedioPago')?.value == 10 || this.DisponibleForm.get('IdMedioPago')?.value == 60) {
-              this.DisponiblesServices.CreaNotificacion(IdTercero, IdCuenta, 6, '00').subscribe( //ysalazar mal 
-                result => {
-                },
-                error => {
-                  const errorMessage = <any>error;
-                  console.log(errorMessage);
-                }
-              );
-            }
-            // fin notificador 
-            this.DisponiblesServices.ActualizarLibretaTarjetaSinCobro(this.DisponibleForm.value).subscribe(
+            this.DisponibleForm.get('IdUsuarioERP')?.setValue(
+              this.dataUser.IdUsuario
+            );
+            const IdTercero = +this.DisponibleForm.get('LngTercero')?.value;
+            this.DisponiblesServices.ActualizarLibretaTarjetaSinCobro(
+              this.DisponibleForm.value
+            ).subscribe(
               result => {
                 this.loading.hide();
                 this.BloquearAsociado = false;
-                this.notif.success('Exitoso', 'Cambio de libreta o tarjeta se realizó correctamente.', ConfiguracionNotificacion.configRightTop);
+                this.notif.success('Exitoso','Cambio de libreta o tarjeta se realizó correctamente.',ConfiguracionNotificacion.configRightTop);
                 this.accionSeleccionada = false;
                 this.BloquearNumeroTarjeta = false;
                 this.btnGuardar = true;
@@ -6087,24 +6089,60 @@ export class DisponiblesComponent implements OnInit {
                 this.BloquearCanales = false;
                 let correccionTarjetaLog: any = {
                   NumeroTarjetaAnterior: this.tarjetaOld,
-                  NumeroTarjetaActuliza: Number(this.DisponibleForm.get('NumeroTarjeta')?.value)
-                }
-                if (this.TipoNovedad == "")
+                  NumeroTarjetaActuliza: Number(
+                    this.DisponibleForm.get('NumeroTarjeta')?.value
+                  )
+                };
+                // Se conserva la condición original de auditoría.
+                if (this.TipoNovedad == "") {
                   this.Guardarlog(correccionTarjetaLog);
+                }
+                // Notificar únicamente después de la corrección exitosa.
+                const medioPago = Number(
+                  this.DisponibleForm.get('IdMedioPago')?.value
+                );
+                if (medioPago === 50 || medioPago === 70 || medioPago === 10 || medioPago === 60) {
+                  const IdCuenta = +result.IdCuenta;
+                  this.DisponiblesServices.CreaNotificacion(IdTercero,IdCuenta,6,'00').subscribe(
+                    result => {
+                    },
+                    error => {
+                      const errorMessage = <any>error;
+                      console.error(
+                        'Error al generar notificación:',
+                        errorMessage
+                      );
+                    }
+                  );
+                }
                 this.itemsDataObejct = [];
                 this.BuscarPorCuenta();
                 this.BloquearCuponInicial = false;
                 this.BloquearMedioPago = false;
+                // Se conserva el comportamiento de TipoNovedad y el PDF.
                 setTimeout(() => {
                   this.ObtenerHistorial();
-                  this.NovedadesAhorrosPDF(this.TipoNovedad == "" ? 'Corrección de tarjeta' : this.TipoNovedad, "", true);
-                }, 3000);               
+                  this.NovedadesAhorrosPDF(
+                    this.TipoNovedad == ""
+                      ? 'Corrección de tarjeta'
+                      : this.TipoNovedad,
+                    "",
+                    true
+                  );
+                }, 3000);
                 this.DisponibleOperacionFrom.get('Codigo')?.reset();
               },
               error => {
                 this.loading.hide();
-                const errorMessage = <any>error;
-                console.log(errorMessage);
+                console.error(
+                  'Error al corregir tarjeta:',
+                  error
+                );
+                this.notif.error(
+                  'Error',
+                  'No fue posible realizar la corrección de tarjeta.',
+                  ConfiguracionNotificacion.configRightTop
+                );
               }
             );
           }

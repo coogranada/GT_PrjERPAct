@@ -4,9 +4,10 @@ import { OperacionesService } from '../../../../Services/Maestros/operaciones.se
 import { ErrorCode, FormaPagoEnum, Tabs, TipoBusquedaResumen, TipoSistemas } from '../../../../Models/Productos/cartera/gestion-credito.enum';
 import { CarteraService } from '../../../../Services/Productos/cartera.service';
 import { ActualizarPagareDto, CalcularCuota, CambiarCalificacionDto, CambiarFormaPagoDto, CambiarLineaCreditoDto, CodeudorDraft, CuentaCarteraDetalle, CuentaCarteraResumen, CuentaFormateada, DebitoAutomaticoCreditoDto, Diferido, FechasCredito, GarantiaDisponible, GarantiaPersonalCod, GarantiaReal, HistorialOperacion, LineaCambioListDto, LogCambiarCodeudores, ManejarSeguroCreditoDto, ObservacionRadicado, Provision, Referencia, ResultadoOperacionDto, CambiarInfoCreditoLog, CambiarGarantiaDto, CambiarGarantiasRequestDto, DetalleGarantiaCreditoDto, GarantiaRealAsignada, ObtenerCodeudorBasicoModel, PeriodoPago, GarantiaCompartida, CrearInsolvencia, DevolverReest, TipoSeguimientoInsolvencia, InsolvenciaHistoricoDto, InsolvenciaAcuerdoPagoDto, InstanciaInsolvencia, LogInsolvenciaHijosCTD, ERROR_MESSAGES, ActualizarInsolvencia } from '../../../../Models/Productos/cartera/gestion-credito.model';
-import { catchError, concatMap, finalize, firstValueFrom, forkJoin, Observable, of, switchMap, tap } from 'rxjs';
+import { catchError, concatMap, firstValueFrom, forkJoin, Observable, of, switchMap, tap } from 'rxjs';
 import { MiListaProductosService } from '../../../../Services/Informes/mi-lista-productos.service';
 import { ToastrService } from 'ngx-toastr';
+import { finalize } from 'rxjs/operators';
 import { ConfiguracionNotificacion } from '../../../../../environments/config.noticaciones';
 import Swal from 'sweetalert2';
 import { DetalleCartera, DetalleRadicado, EncabezadoRadicado } from '../../../../Models/Informes/MisProductos/mis-producto.model';
@@ -4793,16 +4794,16 @@ onCuotaTabClick() {
     this.getHistorial();
   });
 }
-puedeCalcular(): boolean { 
-  if (this.option === 1) {
-    const numeroCuota = this.CuotaForm.get('NumeroCuota')?.value;
-    return numeroCuota && numeroCuota > 0;
+  puedeCalcular(): boolean {
+    if (this.option === 1) {
+      const numeroCuota = this.CuotaForm.get('NumeroCuota')?.value;
+      return numeroCuota && numeroCuota > 0;
+    }
+    if (this.option === 2) {
+      return true;
+    }
+    return false;
   }
-  if (this.option === 2) {
-    return true;
-  }
-  return false;
-}
 
 onCuotaCheck() {
   this.lstCalcularCuota = [];
@@ -4868,7 +4869,7 @@ ValidarNumeroCuota() {
     }
 }
 
-ActivarCalcularCuota() {
+  ActivarCalcularCuota() {
     // 1-valida que credito no sea un cupo para poder activar los campos
     const isCupo = this.gestionCreditoForm.get('Sigla')?.value;
     if (isCupo !== 'CTD') {
@@ -4877,35 +4878,41 @@ ActivarCalcularCuota() {
 
       const isEstadoCancelado = this.gestionCreditoForm.get('IdEstadoCuenta')?.value;
       const bloquearPorEstado = [25, 26].includes(isEstadoCancelado);
-      
+
       this.BloquearCalcularCuota = bloquearPorEstado;
-        if (bloquearPorEstado) {
+      if (bloquearPorEstado) {
         this.CuotaForm.get('EfectivoSimularPago')?.disable();
-        } else {
+      } else {
         this.CuotaForm.get('EfectivoSimularPago')?.enable();
-        }
+      }
 
     } else {
       this.BloquearCalcularCuota = true;
       this.CuotaForm.get('EfectivoSimularPago')?.disable();
     }
-}
+  }
 
-CalcularCuota() {
+  calculandoCuota: boolean = false;
+  CalcularCuota() {
+    // Evitar que se ejecute varias veces mientras está calculando
+    if (this.calculandoCuota) {
+      return;
+    }
     // 3-Declara variables
     let intNroCuotas = +this.CuotaForm.get('NumeroCuota')?.value;
     if (this.option === 1 && (!intNroCuotas || intNroCuotas <= 0)) {
-    this.notif.warning(
-      ERP_TOAST.WARNING,
-      'Debe ingresar número de cuotas.',
-      ConfiguracionNotificacion.configRightTop
-    );
-    return;
+      this.notif.warning(
+        ERP_TOAST.WARNING,
+        'Debe ingresar número de cuotas.',
+        ConfiguracionNotificacion.configRightTop
+      );
+      return;
     }
-
     const IdCuenta = this.gestionCreditoForm.get('IdCuenta')?.value;
     const NumeroCuotas = this.CuotaForm.get('NumeroCuota')?.value;
-
+    // Bloquear nuevas ejecuciones
+    this.calculandoCuota = true;
+    // Limpiar información anterior
     this.lstCalcularCuota = [];
     this.totalCapital = 0;
     this.totalInteres = 0;
@@ -4913,19 +4920,64 @@ CalcularCuota() {
     this.totalDeducibles = 0;
     this.CostasJudiciales = 0;
     this.total = 0;
-   
     if (this.option === 1) {
       // 5-Calcular cuota sin y con mora
       if (intNroCuotas !== 0) {
-        this.carteraService.CalcularCuota(IdCuenta, NumeroCuotas).subscribe(
-          result => {
-            this.lstCalcularCuota = result;
+        this.carteraService.CalcularCuota(IdCuenta, NumeroCuotas)
+          .pipe(
+            finalize(() => {
+              this.calculandoCuota = false;
+            })
+          )
+          .subscribe(
+            result => {
+              this.lstCalcularCuota = result;
+              for (let item of this.lstCalcularCuota) {
+                this.totalCapital += item.Capital || 0;
+                this.totalInteres += item.Intereses || 0;
+                this.totalInteresMora += item.Mora || 0;
+                this.totalDeducibles += item.TotalDeducibles || 0;
+                this.total += item.TotalCuota || 0;
+              }
 
+            },
+            error => {
+              const errorMessage = <any>error;
+              console.log(errorMessage);
+            }
+          );
+      } else {
+        this.calculandoCuota = false;
+        this.notif.warning(
+          ERP_TOAST.WARNING,
+          'Debe ingresar número de cuotas.',
+          ConfiguracionNotificacion.configRightTop
+        );
+      }
+    } else {
+      // 5-Calcular cancelacion total de credito
+      this.carteraService.CalcularCuotaCancelacion(IdCuenta)
+        .pipe(
+          finalize(() => {
+            this.calculandoCuota = false;
+          })
+        )
+        .subscribe(
+          result => {
+            const isEstadoCancelado =
+              this.gestionCreditoForm.get('IdEstadoCuenta')?.value;
+            if (isEstadoCancelado == 1) {
+              this._datoCostasJudiciales = false;
+            } else {
+              this._datoCostasJudiciales = true;
+            }
+            this.lstCalcularCuota = result;
             for (let item of this.lstCalcularCuota) {
               this.totalCapital += item.Capital || 0;
               this.totalInteres += item.Intereses || 0;
               this.totalInteresMora += item.Mora || 0;
               this.totalDeducibles += item.TotalDeducibles || 0;
+              this.CostasJudiciales += item.CostasJudiciales || 0;
               this.total += item.TotalCuota || 0;
             }
           },
@@ -4934,41 +4986,8 @@ CalcularCuota() {
             console.log(errorMessage);
           }
         );
-      } else {
-        this.notif.warning(ERP_TOAST.WARNING, 'Debe ingresar número de cuotas.', ConfiguracionNotificacion.configRightTop);
-      }
-
-
-    } else {
-      // 5-Calcular cancelacion total de credito
-      this.carteraService.CalcularCuotaCancelacion(IdCuenta).subscribe(
-        result => {
-          const isEstadoCancelado = this.gestionCreditoForm.get('IdEstadoCuenta')?.value;
-          if (isEstadoCancelado == 1) {
-            this._datoCostasJudiciales = false;
-          } else {
-            this._datoCostasJudiciales = true;
-          }
-          this.lstCalcularCuota = result;
-
-          for (let item of this.lstCalcularCuota) {
-            this.totalCapital += item.Capital || 0;
-            this.totalInteres += item.Intereses || 0;
-            this.totalInteresMora += item.Mora || 0;
-            this.totalDeducibles += item.TotalDeducibles || 0;
-            this.CostasJudiciales += item.CostasJudiciales || 0;
-            this.total += item.TotalCuota || 0;
-          }
-        },
-        error => {
-          const errorMessage = <any>error;
-          console.log(errorMessage);
-        }
-      );
-
     }
-
-}
+  }
 
 // FIN CALCULAR CUTOTA
   

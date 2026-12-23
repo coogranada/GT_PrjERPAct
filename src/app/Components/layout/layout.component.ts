@@ -177,6 +177,7 @@ export class LayoutComponent implements OnInit,OnDestroy {
   public CrearNotificaciones = false;
   public DiferenciasSaldos = false;
   public ConsolidarInformes = false;
+  public ConciliacionBreB = false;
   /* Fin utilidades */
 
   /* auditorias */
@@ -309,6 +310,7 @@ export class LayoutComponent implements OnInit,OnDestroy {
   public CrearNotificacionesModel: any;
   public DiferenciasSaldosModel: any;
   public ConsolidarInformesModel: any;
+  public ConciliacionBreBModel: any;
   /* Fin utilidades */
 
   /* auditorias */
@@ -987,6 +989,9 @@ this.userIdle.onTimeout().subscribe(() => {
             } else if (element.IdModulo === 92) {
               this.ConsolidarInformes = true;
               this.ConsolidarInformesModel = element;
+            } else if (element.IdModulo === 97) {
+              this.ConciliacionBreB = true;
+              this.ConciliacionBreBModel = element;
             }
             /* Fin utilidades */
 

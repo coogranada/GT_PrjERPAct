@@ -687,6 +687,11 @@
                                                 (click)="setModuloLocalStorage(ConsolidarInformesModel.IdModuloPermiso)">Consolidar informes
                                                 </a>
                                         </li>
+                                        <li id="conciliacionbreb" *ngIf="ConciliacionBreB">
+                                            <a [routerLink]="['/Utilidades/ConciliacionBreB']"
+                                                (click)="setModuloLocalStorage(ConciliacionBreBModel.IdModuloPermiso)">Conciliacion Bre-B
+                                                </a>
+                                        </li>
                                         <!--<li id="conciliacionComisiones">
                                                 <a [routerLink]="['/Informes/ConciliacionCompensacion']" (click)="setModuloLocalStorage(ConciliacionComisionesModel.IdModuloPermiso)">Conciliación compensación</a>
                                             </li>-->

@@ -2127,7 +2127,7 @@
                                                     *ngIf="!_datoCuotaCalcular">
                                                     <div class="form-group">
                                                         <input type="button" class="btn Gt-btn-morado" value="Calcular"
-                                                        [disabled]="BloquearCalcularCuota || !puedeCalcular()"
+                                                        [disabled]="BloquearCalcularCuota || !puedeCalcular() || calculandoCuota"
                                                         (click)="CalcularCuota()" />
                                                     </div>
                                                 </div>

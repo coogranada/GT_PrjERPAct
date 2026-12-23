@@ -4,12 +4,14 @@ import { CrearNotificacionesComponent } from '../Components/Utilidades/crear-not
 import { ConciliacionCompensacionComponent } from '../Components/Utilidades/conciliacion-compensacion/conciliacion-compensacion.component';
 import { DiferenciasSaldosComponent } from '../Components/Utilidades/diferencias-saldos/diferencias-saldos.component';
 import { ConsolidarInformesComponent } from '../Components/Utilidades/consolidar-informes/consolidar-informes.component';
+import { ConciliacionBrebComponent } from '../Components/Utilidades/conciliacion-breb/conciliacion-breb.component';
 
 const routes: Routes = [
   { path: "CrearNotificaciones", component: CrearNotificacionesComponent },
   { path: "ConciliacionCompensacion", component: ConciliacionCompensacionComponent },
   { path: "DiferenciasSaldos", component: DiferenciasSaldosComponent },
   { path: "ConsolidarInformes", component: ConsolidarInformesComponent },
+   { path: "ConciliacionBreB", component: ConciliacionBrebComponent },
 ];
 
 @NgModule({

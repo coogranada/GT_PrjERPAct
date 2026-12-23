@@ -54,5 +54,6 @@ export const GT_Permisos = [
     { GestionBanner: 67 },
     { Llaves : 68},    
     { ConsolidarInformes: 92 },
+    { ConciliacionBreB: 97 },
 ];
 

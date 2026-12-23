@@ -1,0 +1,75 @@
+<div class="panel panel-white">
+    <div class="panel-heading doNotPrint">
+        <h6 class="panel-title">Compensación Bre-B</h6>
+        <div class="heading-elements">
+            <ul class="icons-list">
+                <li>
+                    <a data-toggle="modal" data-target="#ModalAyuda">
+                        <i class="icon-question6 " title="Ayuda" data-popup="tooltip" data-trigger="hover"
+                            data-placement="top"></i>
+                    </a>
+                </li>
+                <li>
+                    <a data-action="collapse"></a>
+                </li>
+            </ul>
+        </div>
+    </div>
+    <div class="panel-body doNotPrint">
+
+        <div class="col-xs-12 col-md-6 col-lg-6" id="Operacion">
+            <div class="row">
+                <div class="col-xs-12 col-md-3 col-lg-3 align-items-center">
+                    <br>
+                    <label class="textNegrilla mb-0">Operación:</label>
+                    <span class="grande"> *</span>
+                </div>
+                <div class="col-xs-12 col-md-6 col-lg-6">
+                    <div class="form-group d-flex align-items-center">
+                        <select class="form-control ml-2" id="select" (change)="opcionSelected($event)">
+                            <!-- Opciones aquí -->
+                            <option value="">--Seleccione--</option>
+                            <option *ngFor="let operacionCompensacion of resultOperaciones"
+                                [value]="operacionCompensacion.ERP_tblOperacion.IdOperacion">
+                                {{operacionCompensacion.ERP_tblOperacion.Descripcion}}</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div *ngIf="valueSelected == '90'">
+    <div class="panel panel-white">
+        <div class="panel-body">
+            <div class="row">
+                <form class="steps-starting-step wizard clearfix" role="application" id="steps-uid-3">                    
+                    <div class="content clearfix">                       
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <div class="form-group">
+                                        <form autocomplete="off" accept-charset="IS0-8859-1"
+                                            accept-charset="character_set">
+                                            <div class="col-xs-12 col-md-12 col-lg-12">
+                                                <label>Adjunte archivo:</label><span
+                                                    class="text-danger ObligatorioGrande"> *</span>
+                                            </div>
+                                            <div class="uploader"><input #InputTxt id="InputTxt" type="file"
+                                                    class="form-control" accept=".txt"
+                                                    (change)="fileChanged($event)"><span class="filename"
+                                                    style="user-select: none;">{{ fileName }}</span><span
+                                                    class="action btn Gt-btn-verde legitRipple"
+                                                    style="user-select: none;">ELEGIR ARCHIVO</span></div>
+                                            <span class="help-block">Tamaño máximo 2Mb</span>
+                                        </form>
+                                    </div>
+                                </div>
+                            </div>   
+                    </div>                    
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+</div>
